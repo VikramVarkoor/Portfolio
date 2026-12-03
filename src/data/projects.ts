@@ -11,6 +11,15 @@ export interface ProjectLink {
   href: string;
 }
 
+export interface ArchiveDossierFields {
+  bottleneck: string;
+  systemBuilt: string;
+  impact: string;
+  domain: string;
+  scope: string;
+  deliverable: string;
+}
+
 export interface ProjectItem {
   slug: string;
   index: string;
@@ -24,6 +33,8 @@ export interface ProjectItem {
   stack: string[];
   links: ProjectLink[];
   demoVideo?: string;
+  poster?: string;
+  archiveDossier?: ArchiveDossierFields;
   summary: string;
   bullets: string[];
 }
@@ -164,6 +175,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
       { label: "GitHub", href: "https://github.com/VikramVarkoor/Deriv-Trading-Agent" },
       { label: "Live App", href: "https://deriv-agent.vercel.app" },
     ],
+    archiveDossier: {
+      bottleneck: "Unconstrained LLM trading signals suffer from over-trading, missing stop-losses, and inflated backtest accuracy caused by subtle feature leakage.",
+      systemBuilt: "Autonomous EUR/USD 5-minute candle paper-trading agent enforcing code-level 0.55 confidence and 2:1 reward-to-risk gates over live Supabase subscriptions.",
+      impact: "Isolated and eliminated a 95.88% backtest leakage bug, validating an honest 52.51% directional accuracy vs. 46.59% baseline across 61 Jest/RTL and 9 Cypress checks.",
+      domain: "Autonomous Trading & Full-Stack QA",
+      scope: "Solo System Architecture, TDD & Backtest Validation",
+      deliverable: "Deterministic Risk-Gated Trading Agent + 70 Automated Tests",
+    },
     summary: "Autonomous EUR/USD paper-trading agent ingesting 5-minute candles, enforcing 2:1 R:R and 0.55 confidence gates, and streaming live P&L over Supabase real-time subscriptions.",
     bullets: [
       "Risk rules enforced at both prompt and code level: 0.55 minimum confidence, mandatory 2:1 reward-to-risk, no pyramiding, automatic SL/TP closure.",
@@ -186,6 +205,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["dbt", "DuckDB", "Python", "LightGBM", "PyMC-Marketing", "pytest", "Groq API"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/Churn-CLV-DBT" }],
+    archiveDossier: {
+      bottleneck: "Raw retail invoice warehouses commonly leak future purchase labels into churn models and allow LLM executive reports to hallucinate revenue figures.",
+      systemBuilt: "Parameterised dbt + DuckDB analytical pipeline over 1,067,371 invoice lines pairing LightGBM churn prediction with BG/NBD + Gamma-Gamma CLV modeling.",
+      impact: "Switched thresholding to Youden's J (49-day horizon, 0.885 recall), surfaced that 16.5% of accounts generate 68.1% of revenue, and verified all LLM numbers deterministically.",
+      domain: "Analytical Warehouse & Retention ML",
+      scope: "dbt Modeling, Leakage Testing & Bayesian CLV",
+      deliverable: "Leakage-Guarded DuckDB Warehouse + Deterministic Verifier",
+    },
     summary: "Parameterised customer analytics warehouse over 1,067,371 invoice lines and 5,942 customers with dual leakage tests, Youden's J thresholding, and BG/NBD + Gamma-Gamma CLV.",
     bullets: [
       "Dual leakage guard (dbt singular test + pytest) verified by planting and reverting a real leak.",
@@ -208,7 +235,15 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["MQTT", "ZigBee", "Tuya Platform", "Hikvision", "Hardware QA"],
     links: [],
-    summary: "Hardware R&D Intern in Dubai (May–Sep 2025) executing structured validation on intercoms, radar presence sensors, smart locks, ACs, energy clamps, and multi-mode gateways.",
+    archiveDossier: {
+      bottleneck: "Smart-building hardware onboarding lacked uniform bench validation across MQTT, ZigBee, and Tuya endpoints, delaying production telemetry integration.",
+      systemBuilt: "Structured 17-step validation SOP and regression bench covering intercoms, radar presence sensors, smart locks, HVAC controls, energy clamps, and multi-mode gateways.",
+      impact: "Standardized hardware sign-off across 15+ device categories and authored a 30+ device reliability catalogue shared by engineering, product, and data science teams.",
+      domain: "Industrial IoT Hardware Validation",
+      scope: "422-Hour Hardware R&D Internship (Dubai, May-Sep 2025)",
+      deliverable: "17-Step Hardware QA SOP & 30+ Device Spec Catalogue",
+    },
+    summary: "Hardware R&D Intern in Dubai (May-Sep 2025) executing structured validation on intercoms, radar presence sensors, smart locks, ACs, energy clamps, and multi-mode gateways.",
     bullets: [
       "Designed a 17-step testing SOP covering power-up, protocol handshake, latency, backend telemetry validation, and stress testing.",
       "Built a 30+ device spec and reliability catalogue and authored cross-functional validation requirements with product and data science.",
@@ -233,6 +268,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
       { label: "GitHub", href: "https://github.com/VikramVarkoor/pitch-angle-finder" },
       { label: "Live App", href: "https://pitch-angle-finder.vercel.app" },
     ],
+    archiveDossier: {
+      bottleneck: "Unstructured LLM responses frequently break downstream UI contracts with missing fields or invalid JSON during multi-criteria PR angle generation.",
+      systemBuilt: "FastAPI + Next.js application enforcing five newsworthiness constraints through strict Pydantic schemas, live retry fallback loops, and dual-cloud deployment.",
+      impact: "Prevented schema regressions in production via automated retry-path pytest coverage and resolved 4 live Azure App Service CI/CD infrastructure blockers.",
+      domain: "Structured LLM APIs & Cloud DevOps",
+      scope: "Full-Stack Implementation & Dual-Cloud CI/CD",
+      deliverable: "Pydantic-Guarded FastAPI Backend + Azure/Vercel Pipelines",
+    },
     summary: "Full-stack AI PR tooling enforcing five newsworthiness criteria with strict Pydantic validation, automated retry paths, and side-by-side Azure + Vercel CI/CD.",
     bullets: [
       "Built retry handling for incomplete outputs and malformed JSON, verified by automated tests exercising the live retry path.",
@@ -254,6 +297,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["Python", "CrewAI", "LangChain", "Gemini API", "Streamlit"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/Audit-agent" }],
+    archiveDossier: {
+      bottleneck: "Single-prompt document audit tools mix risk extraction with draft generation and lack an independent compliance check against PII leakage or unsupported claims.",
+      systemBuilt: "Sequential 4-agent CrewAI chain separating Risk Identification, Internal Controls Mapping, Report Writing, and final Governance Review over LangChain ingestion.",
+      impact: "Enforced a deterministic Governance Reviewer gate inspecting every report draft for PII exposure, hallucinations, and enterprise tone inside a live Streamlit interface.",
+      domain: "Multi-Agent Orchestration & AI Governance",
+      scope: "Agent Chain Architecture & Compliance Gate Design",
+      deliverable: "4-Agent CrewAI Audit Pipeline with Mandatory PII Gate",
+    },
     summary: "Sequential 4-agent CrewAI workflow (Risk Identifier, Internal Controls Specialist, Report Writer, Governance Reviewer) ingesting PDF/text business documents.",
     bullets: [
       "Governance Reviewer acts as a mandatory final gate checking for hallucinations, PII leakage, and enterprise tone compliance.",
@@ -266,18 +317,26 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     title: "Smart Meter Analytics",
     kicker: "DATA ENGINEERING // PYSPARK",
     tagline: "Honest PySpark vs. pandas benchmark across 100k to 10.5M synthetic IoT smart-meter rows.",
-    workflowImpact: "Shows engineering teams exactly where Spark beats pandas (8–10x at 5M rows) and where JVM/shuffle overhead makes Spark the wrong tool.",
+    workflowImpact: "Shows engineering teams exactly where Spark beats pandas (8-10x at 5M rows) and where JVM/shuffle overhead makes Spark the wrong tool.",
     category: "Data & ML",
     tier: "archive",
     metrics: [
       { value: "10.5M", label: "Parquet Rows", accent: "cyan" },
-      { value: "8–10x", label: "Spark @ 5M", accent: "gold" },
+      { value: "8-10x", label: "Spark @ 5M", accent: "gold" },
     ],
     stack: ["PySpark", "Spark SQL", "Parquet", "pandas", "SQLite"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/Smart-meter-analytics" }],
+    archiveDossier: {
+      bottleneck: "Data teams routinely adopt distributed Spark pipelines by default without measuring the crossover scale where JVM startup and shuffle latency hurt small-batch workloads.",
+      systemBuilt: "Reproducible Parquet benchmark over 10,512,000 rows from 300 synthetic IoT meters running identical windowed aggregations across PySpark, pandas, and SQLite.",
+      impact: "Documented exact scaling thresholds: pandas wins 7-30x at 100k rows, Spark leads 8-10x on windowed queries at 5M rows, and pandas OOMs at full 10.5M scale.",
+      domain: "Distributed Compute Benchmarking",
+      scope: "Data Synthesis, Query Parity & Memory Profiling",
+      deliverable: "10.5M-Row Parquet Benchmark Suite (PySpark vs. pandas)",
+    },
     summary: "300-device synthetic IoT utility dataset (10,512,000 rows in partitioned Parquet) benchmarking identical windowed analytics queries in PySpark vs. pandas/SQLite.",
     bullets: [
-      "Benchmarked at 100k, 1M, and 5M rows: pandas wins 7–30x at 100k; Spark wins 8–10x on windowed aggregations at 5M; pandas OOMs on the full 10.5M set.",
+      "Benchmarked at 100k, 1M, and 5M rows: pandas wins 7-30x at 100k; Spark wins 8-10x on windowed aggregations at 5M; pandas OOMs on the full 10.5M set.",
       "Honestly reports shuffle-heavy interval detection where pandas remains faster through 5M rows.",
     ],
   },
@@ -296,6 +355,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["Arduino Uno", "Python", "NumPy FFT", "PySerial", "matplotlib"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/Power-Quality-Spectral-Analyzer" }],
+    archiveDossier: {
+      bottleneck: "Low-cost microcontroller power monitors typically log raw voltage samples for delayed offline analysis and crash when EMI corrupts serial UTF-8 byte framing.",
+      systemBuilt: "Streaming 64-point analog transducer pipeline pairing Arduino Uno acquisition over PySerial with live NumPy FFT computation and dual-domain visualization.",
+      impact: "Computes fundamental frequency and Total Harmonic Distortion (THD) in real time while recovering cleanly from serial framing glitches under electrical noise.",
+      domain: "Embedded DSP & Spectral Diagnostics",
+      scope: "Microcontroller Acquisition & Live Python FFT Pipeline",
+      deliverable: "Real-Time 64-Pt Harmonic Distortion Monitor",
+    },
     summary: "Streams 64-point analog voltage transducer bursts over Serial into a live Python FFT analyzer with dual time/frequency visualization and noise-resilient UTF-8 framing.",
     bullets: [
       "Computes fundamental frequency and Total Harmonic Distortion (THD) in real time with highlighted harmonic peaks.",
@@ -317,6 +384,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["Raspberry Pi", "MobileNet", "OpenCV", "TensorFlow", "GPIO Stepper/Servo"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/Smart-Bin" }],
+    archiveDossier: {
+      bottleneck: "Automated waste sorting stalls when edge devices depend on cloud inference latency or fail to translate class predictions into deterministic mechanical actuation.",
+      systemBuilt: "Offline Raspberry Pi vision and actuation controller combining OpenCV capture, a 12-class MobileNet CNN, and direct GPIO stepper/servo gate sequencing.",
+      impact: "Achieved ~97% Top-1 classification accuracy across 12 waste classes after 50 epochs and placed Top 5 out of 50 competing engineering teams.",
+      domain: "Edge Computer Vision & Mechatronics",
+      scope: "Model Training, Embedded Inference & GPIO Actuation",
+      deliverable: "Offline 12-Class Edge Sorter (Top 5 of 50 Teams)",
+    },
     summary: "Autonomous waste segregation system running MobileNet inference, OpenCV capture, and GPIO motor actuation fully offline on a Raspberry Pi.",
     bullets: [
       "Fine-tuned MobileNet CNN across 12 waste classes hitting ~97% Top-1 accuracy after 50 epochs.",
@@ -338,6 +413,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["Python", "Odoo Framework", "PostgreSQL", "JavaScript"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/Carbon-Emission-and-Sustainabillity-tracker-with-image-detection" }],
+    archiveDossier: {
+      bottleneck: "Multi-site sustainability audits frequently sit outside core ERP workflows in fragmented spreadsheets lacking automated threshold alerts or role-based audit trails.",
+      systemBuilt: "Custom Odoo ERP + PostgreSQL extension integrating geospatial facility comparisons, cron-driven KPI monitors, and supplier risk scoring tables.",
+      impact: "Replaced manual threshold checks with scheduled Odoo cron alerts while enforcing role-based access rules and immutable audit records across supplier reviews.",
+      domain: "Enterprise ERP & Sustainability Data",
+      scope: "Odoo Model Design, Cron Automation & PostgreSQL RBAC",
+      deliverable: "Multi-Site CSR Compliance & Alerting Odoo Module",
+    },
     summary: "Enterprise sustainability and CSR module featuring geospatial site comparisons, cron-scheduled KPI alerts, and supplier risk scoring.",
     bullets: [
       "Automated cron jobs evaluate KPI thresholds across sites without manual spreadsheet checks.",
@@ -359,6 +442,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["Python", "SQLite", "SQL Window Functions", "Tableau Public"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/Retail-Operations-Analytics" }],
+    archiveDossier: {
+      bottleneck: "Flat transactional spreadsheets hide negative-margin repeat buyers and mask month-over-month discount erosion across regional retail segments.",
+      systemBuilt: "Normalized Python-to-SQLite ETL pipeline paired with analytical SQL queries (LAG window functions, CTEs, HAVING filters) feeding an interactive Tableau view.",
+      impact: "Isolated unprofitable repeat accounts, ranked top-margin SKUs, and exposed regional MoM variance across 10,000 US retail transactions.",
+      domain: "Relational ETL & Business Intelligence",
+      scope: "Schema Normalization, Window SQL & Tableau Design",
+      deliverable: "Normalized SQLite Pipeline + Executive Tableau Views",
+    },
     summary: "End-to-end retail operations pipeline pairing Python ETL and advanced SQL (LAG, CTEs, HAVING) with interactive Tableau Public views.",
     bullets: [
       "Four core business queries: regional margins, MoM sales growth (LAG), top margin products (CTEs), and unprofitable repeat buyers.",
@@ -379,6 +470,14 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
     ],
     stack: ["EasyEDA Pro", "Altium Designer", "LDO", "MOSFET PWM"],
     links: [{ label: "GitHub", href: "https://github.com/VikramVarkoor/USB-RGB-LED-Controller-using-EasyEDA" }],
+    archiveDossier: {
+      bottleneck: "Prototype breadboard RGB drivers suffer voltage sag, channel crosstalk, and lack manufacturable power decoupling and documentation for board fabrication.",
+      systemBuilt: "USB-C / Micro-USB PCB routing three isolated 2N7002 N-Channel MOSFET PWM stages backed by LDO rail regulation and 10uF decoupling capacitors.",
+      impact: "Delivered a complete manufacturing release containing Altium schematics, routed layout, PDF documentation, full BOM, and verified Gerber packages.",
+      domain: "Board-Level Power & PWM PCB Design",
+      scope: "Schematic Capture, PCB Routing & Fabrication Release",
+      deliverable: "Triple-MOSFET USB PWM Controller BOM & Gerber Package",
+    },
     summary: "USB-C / Micro-USB RGB controller PCB with independent 2N7002 N-Channel MOSFET drivers, LDO regulation, and 10uF rail decoupling.",
     bullets: [
       "Includes complete Altium schematic/layout, PDF export, BOM, and fabrication-ready Gerber files.",

@@ -14,7 +14,7 @@ const WipeContext = createContext<WipeContextValue | null>(null)
 
 export function useWipe() {
   const ctx = useContext(WipeContext)
-  if (!ctx) throw new Error('useWipe must be used within WipeProvider')
+  if (!ctx) return { triggerWipe: () => {}, isWiping: false } as unknown as NonNullable<typeof ctx>
   return ctx
 }
 

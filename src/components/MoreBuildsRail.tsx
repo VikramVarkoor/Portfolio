@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ARCHIVE_PROJECTS } from "@/data/projects";
+
+export default function MoreBuildsRail() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const dragStartX = useRef<number | null>(null);
+  const total = ARCHIVE_PROJECTS.length;
+
+  const broadcastConstellation = (idx: number, dragDelta = 0) => {
+    window.dispatchEvent(
+      new CustomEvent("archive-constellation", {
+        detail: { activeIndex: idx, dragDelta },
+      })
+    );
+  };
+
+  useEffect(() => {
+    broadcastConstellation(activeIndex, 0);
+  }, [activeIndex]);
+
+  const step = (dir: number) => {
+    setActiveIndex((prev) => (prev + dir + total) % total);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    dragStartX.current = e.clientX;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (dragStartX.current === null) return;
+    broadcastConstellation(activeIndex, e.clientX - dragStartX.current);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (dragStartX.current === null) return;
+    const delta = e.clientX - dragStartX.current;
+    dragStartX.current = null;
+    if (delta < -40) step(1);
+    else if (delta > 40) step(-1);
+    else broadcastConstellation(activeIndex, 0);
+  };
+
+  return (
+    <section id="archive" className="relative z-10 w-full overflow-hidden pt-14 pb-10">
+      <div className="mx-auto mb-28 flex max-w-5xl flex-col justify-between gap-4 px-6 sm:flex-row sm:items-end md:mb-36">
+        <div>
+          <p className="font-mono-tech text-xs tracking-[0.14em] text-[#38BDF8]">
+            02 // INTERACTIVE 3D ARCHIVE
+          </p>
+          <h2 className="font-display mt-2 text-2xl font-bold text-[#F4F5F7] sm:text-3xl">
+            More Builds{" "}
+            <span className="font-mono-tech align-top text-xs font-normal text-[#8A909E]">
+              ({activeIndex + 1} / {total})
+            </span>
+          </h2>
+          <div className="mt-2.5 flex flex-wrap items-center gap-4 font-mono-tech text-[10px] tracking-[0.12em] text-[#8A909E]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#E5B869]" />
+              HARDWARE
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8]" />
+              DATA &amp; ML
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#9EC5FF]" />
+              AI &amp; LLM
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="hidden font-mono-tech text-[11px] text-[#8A909E] sm:inline">
+            DRAG TO ROTATE CONSTELLATION
+          </span>
+          <button
+            type="button"
+            aria-label="Previous build"
+            onClick={() => step(-1)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#0C0E13] text-[#F4F5F7] transition-colors hover:border-[#E5B869] hover:text-[#E5B869]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next build"
+            onClick={() => step(1)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#0C0E13] text-[#F4F5F7] transition-colors hover:border-[#E5B869] hover:text-[#E5B869]"
+          >
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Interactive 3D Coverflow Stage */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={() => {
+          if (dragStartX.current !== null) {
+            dragStartX.current = null;
+            broadcastConstellation(activeIndex, 0);
+          }
+        }}
+        className="relative mx-auto flex h-[390px] w-full max-w-6xl cursor-grab items-center justify-center select-none active:cursor-grabbing"
+        style={{ perspective: "1400px" }}
+      >
+        {ARCHIVE_PROJECTS.map((project, idx) => {
+          let offset = idx - activeIndex;
+          if (offset > total / 2) offset -= total;
+          if (offset < -total / 2) offset += total;
+
+          const abs = Math.abs(offset);
+          const isVisible = abs <= 2;
+          const isCenter = offset === 0;
+
+          const translateX = offset * 415;
+          const translateZ = isCenter ? 50 : -abs * 130;
+          const rotateY = offset * -18;
+          const scale = isCenter ? 1 : abs === 1 ? 0.86 : 0.74;
+          const opacity = isCenter ? 1 : abs === 1 ? 0.58 : abs === 2 ? 0.2 : 0;
+
+          return (
+            <div
+              key={project.slug}
+              onClick={() => {
+                if (!isCenter) setActiveIndex(idx);
+              }}
+              className="absolute w-[320px] transition-all duration-[1000ms] ease-out sm:w-[400px]"
+              style={{
+                transform: `translate3d(${translateX}px, 0, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                opacity,
+                zIndex: 20 - abs,
+                pointerEvents: isVisible ? "auto" : "none",
+              }}
+            >
+              <div
+                className={`flex h-[340px] flex-col justify-between rounded-2xl border p-6 transition-all duration-[800ms] ${
+                  isCenter
+                    ? "border-[#E5B869]/55 bg-[#0B0D12] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_28px_70px_-15px_rgba(0,0,0,0.95),0_0_32px_rgba(229,184,105,0.12)]"
+                    : "cursor-pointer border-white/10 bg-[#0A0C10]/90 blur-[1px] hover:border-white/25 hover:blur-0"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#8A909E]">
+                    <span>
+                      {project.index} // {project.category.toUpperCase()}
+                    </span>
+                    <span className={isCenter ? "text-[#E5B869]" : "text-[#8A909E]"}>
+                      {isCenter ? "ACTIVE" : "CLICK TO FOCUS"}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display mt-3 text-xl font-semibold text-[#F4F5F7]">
+                    {project.title}
+                  </h3>
+
+                  <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/85">
+                    {project.tagline}
+                  </p>
+
+                  <p className="mt-3 text-xs leading-relaxed text-[#8A909E]">
+                    {project.workflowImpact}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-4">
+                  <div className="flex gap-4">
+                    {project.metrics.map((m) => (
+                      <div key={m.label} className="font-mono-tech text-xs">
+                        <span className={m.accent === "gold" ? "text-[#E5B869]" : "text-[#38BDF8]"}>
+                          {m.value}
+                        </span>{" "}
+                        <span className="text-[#8A909E]">{m.label}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {isCenter && (
+                    <Link
+                      href={`/projects/${project.slug}`}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-3.5 py-1.5 font-mono-tech text-[11px] font-semibold text-[#060709] transition-colors hover:bg-[#E5B869]"
+                    >
+                      <span>Inspect</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Dot indicators */}
+      <div className="mt-4 flex items-center justify-center gap-2">
+        {ARCHIVE_PROJECTS.map((p, idx) => (
+          <button
+            key={p.slug}
+            type="button"
+            aria-label={`Jump to ${p.title}`}
+            onClick={() => setActiveIndex(idx)}
+            className={`h-1.5 rounded-full transition-all duration-[800ms] ${
+              idx === activeIndex ? "w-7 bg-[#E5B869]" : "w-1.5 bg-white/20 hover:bg-white/40"
+            }`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}

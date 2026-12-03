@@ -1,0 +1,376 @@
+"use client";
+
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  Award,
+  Check,
+  ChevronDown,
+  Code2,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  Mail,
+  Sparkles,
+} from "lucide-react";
+import { useShellDrawer } from "@/components/shell/ShellDrawerContext";
+
+const AsciiVolumetricHero = dynamic(
+  () => import("@/components/motion/AsciiVolumetricHero"),
+  { ssr: false }
+);
+
+interface PaperItem {
+  id: string;
+  venue: string;
+  title: string;
+  href: string;
+  summary: string;
+  takeaways: string[];
+}
+
+const PAPERS: PaperItem[] = [
+  {
+    id: "itec-ap-25",
+    venue: "IEEE ITEC-AP 2025",
+    title: "Smart EV Charging Frameworks: Grid Integration and Demand-Side Optimization",
+    href: "https://ieeexplore.ieee.org/abstract/document/11344871",
+    summary:
+      "Published at IEEE ITEC-AP 2025. Investigates grid-aware electric vehicle charging control and demand-side optimization to stabilize local feeders under high EV penetration.",
+    takeaways: [
+      "Models coordinated charging schedules that reduce peak feeder stress and improve load factor.",
+      "Directly applicable to utility demand-response and smart-grid energy management workflows.",
+    ],
+  },
+  {
+    id: "ictmod-24",
+    venue: "IEEE ICTMOD 2024",
+    title: "Leveraging Machine Learning for Sustainable Microprocessor Utilization",
+    href: "https://ieeexplore.ieee.org/document/10878151/",
+    summary:
+      "Published at IEEE ICTMOD 2024. Evaluates how machine learning models optimize microprocessor resource allocation and energy efficiency under real compute workloads.",
+    takeaways: [
+      "Analyzes latency, power, and compute trade-offs for sustainable hardware utilization.",
+      "Connects low-level microprocessor telemetry directly to ML-driven scheduling.",
+    ],
+  },
+];
+
+interface ResearchAndContactProps {
+  onOpenCV?: () => void;
+}
+
+export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps) {
+  const [openPaper, setOpenPaper] = useState<string | null>("itec-ap-25");
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const { openAI } = useShellDrawer();
+
+  const handleCopyEmail = () => {
+    navigator.clipboard?.writeText("vvikram0301@gmail.com");
+    setCopiedEmail(true);
+    window.setTimeout(() => setCopiedEmail(false), 2000);
+  };
+
+  return (
+    <>
+      {/* 03 // EDUCATION & PUBLISHED RESEARCH (ORIGINAL CARDS, 2 IEEE PAPERS) */}
+      <section id="research" className="relative z-10 mx-auto w-full max-w-5xl px-6 py-24">
+        <div className="mb-10">
+          <p className="font-mono-tech text-xs tracking-[0.14em] text-[#38BDF8]">
+            03 // CREDENTIALS &amp; IEEE PUBLICATIONS
+          </p>
+          <h2 className="font-display mt-2 text-3xl font-bold text-[#F4F5F7] sm:text-4xl">
+            Education &amp; Research{" "}
+            <span className="font-mono-tech align-top text-sm font-normal text-[#8A909E]">
+              (0{PAPERS.length} PUBLISHED)
+            </span>
+          </h2>
+        </div>
+
+        {/* Side-by-Side Education Cards with Monochrome Crest Monograms */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {/* Heriot-Watt University Dubai */}
+          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-6 transition-colors duration-[800ms] hover:border-white/25">
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="font-mono-tech text-[11px] tracking-[0.12em] text-[#E5B869]">
+                    IN PROGRESS // STARTED SEP 2026
+                  </span>
+                  <h3 className="font-display mt-2 text-xl font-semibold text-[#F4F5F7]">
+                    Heriot-Watt University Dubai
+                  </h3>
+                  <p className="mt-1 font-mono-tech text-xs text-[#F4F5F7]/80">
+                    MSc Artificial Intelligence
+                  </p>
+                </div>
+
+                <div className="flex h-12 w-24 shrink-0 items-center justify-end">
+                  <img
+                    src="/logos/heriot-watt.png"
+                    alt="Heriot-Watt University"
+                    className="max-h-10 w-auto object-contain brightness-150 opacity-90"
+                  />
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-[#8A909E]">
+                Postgraduate specialization in Machine Learning, Data Mining, Applied AI Systems,
+                and Robotic Kinematics &amp; Neural Control (Webots).
+              </p>
+            </div>
+
+            <a
+              href="https://www.hw.ac.uk/dubai/study/fees-and-funding/scholarships-and-discounts/the-duffin-family-future-shapers-scholarship"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-[#E5B869]/35 bg-[#E5B869]/10 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#E5B869] transition-colors hover:border-[#E5B869]/70 hover:bg-[#E5B869]/20"
+            >
+              <Award className="h-3.5 w-3.5" />
+              <span>Duffin Family Future Shapers Scholarship</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+
+          {/* American University in Dubai */}
+          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-6 transition-colors duration-[800ms] hover:border-white/25">
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="font-mono-tech text-[11px] tracking-[0.12em] text-[#38BDF8]">
+                    COMPLETED // GRADUATED MAY 2026
+                  </span>
+                  <h3 className="font-display mt-2 text-xl font-semibold text-[#F4F5F7]">
+                    American University in Dubai
+                  </h3>
+                  <p className="mt-1 font-mono-tech text-xs text-[#F4F5F7]/80">
+                    BSc Electrical Engineering
+                  </p>
+                </div>
+
+                <div className="flex h-12 w-24 shrink-0 items-center justify-end">
+                  <img
+                    src="/logos/aud.png"
+                    alt="American University in Dubai"
+                    className="max-h-11 w-auto object-contain opacity-95"
+                  />
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-[#8A909E]">
+                Focus in FPGA Hardware Acceleration (Zynq-7020, Vitis HLS, Vivado), Digital Signal
+                Processing, Embedded Systems, PCB Design, and Smart Grid Power Engineering.
+              </p>
+            </div>
+
+            <div className="mt-5 font-mono-tech text-[11px] text-[#8A909E]">
+              SENIOR DESIGN: SYNAPSE.PL (17S ZYNQ-7020 ALZHEIMER&apos;S ACCELERATOR)
+            </div>
+          </div>
+        </div>
+
+        {/* Published IEEE Papers Only (Strictly 2 Published) */}
+        <div className="mt-10 space-y-3">
+          {PAPERS.map((paper, idx) => {
+            const isOpen = openPaper === paper.id;
+            return (
+              <div
+                key={paper.id}
+                data-ieee-paper={paper.venue}
+                className="obsidian-card overflow-hidden rounded-2xl transition-colors duration-[700ms] hover:border-white/25"
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenPaper(isOpen ? null : paper.id)}
+                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                >
+                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+                    <span className="font-mono-tech shrink-0 text-xs text-[#E5B869]">
+                      0{idx + 1} // {paper.venue}
+                    </span>
+                    <span className="font-display text-base font-semibold text-[#F4F5F7] sm:text-lg">
+                      {paper.title}
+                    </span>
+                  </div>
+
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[#8A909E] transition-transform duration-[700ms] ${
+                      isOpen ? "rotate-180 text-[#E5B869]" : ""
+                    }`}
+                  />
+                </button>
+
+                {isOpen && (
+                  <div className="border-t border-white/[0.06] px-6 py-5">
+                    <p className="text-sm leading-relaxed text-[#8A909E]">{paper.summary}</p>
+                    <ul className="mt-3.5 space-y-2">
+                      {paper.takeaways.map((point) => (
+                        <li
+                          key={point}
+                          className="flex items-start gap-2.5 text-xs leading-relaxed text-[#F4F5F7]/85"
+                        >
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38BDF8]" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <a
+                      href={paper.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center gap-1.5 font-mono-tech text-xs text-[#E5B869] hover:underline"
+                    >
+                      <span>View on IEEE Xplore</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 04 // INTERACTIVE VOLUMETRIC ASCII CONTACT STAGE */}
+      <footer
+        id="contact"
+        className="relative z-10 w-full overflow-hidden border-t border-white/[0.08]"
+      >
+        {/* Full-bleed Pointer-Reactive Volumetric ASCII Stage */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+          <AsciiVolumetricHero ambient className="h-full w-full" />
+          {/* Soft left-weighted radial vignette behind CTAs leaving right/center ASCII crisp */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 88% at 24% 52%, rgba(6,7,9,0.88) 0%, rgba(6,7,9,0.52) 56%, rgba(6,7,9,0) 100%)",
+            }}
+          />
+        </div>
+
+        {/* Crisp Overlaid Foreground Contact Block */}
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-6 pt-20 pb-14">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5B869]/30 bg-[#0C0E13]/75 px-3 py-1 font-mono-tech text-[11px] tracking-[0.14em] text-[#E5B869] backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#E5B869] shadow-[0_0_8px_#E5B869]" />
+              <span>04 // DIRECT CHANNEL · DUBAI, UAE</span>
+            </div>
+
+            <h2 className="font-display mt-5 text-3xl font-bold !tracking-[-0.04em] text-[#F4F5F7] sm:text-5xl">
+              Put silicon-to-AI engineering to work.
+            </h2>
+
+            <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#8A909E] sm:text-base">
+              Dubai, UAE // Hardware, Edge ML &amp; Production AI Systems
+            </p>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            {/* Primary Direct Email Copy + mailto */}
+            <div className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E5B869]/45 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#E5B869]">
+              <button
+                type="button"
+                data-copy-email
+                onClick={handleCopyEmail}
+                className="inline-flex min-h-[40px] items-center gap-2 font-mono-tech text-xs text-[#F4F5F7] transition-colors hover:text-[#E5B869]"
+              >
+                {copiedEmail ? (
+                  <Check className="h-3.5 w-3.5 text-[#E5B869]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[#E5B869]" />
+                )}
+                <span className={copiedEmail ? "text-[#E5B869]" : ""}>
+                  {copiedEmail ? "COPIED TO CLIPBOARD [OK]" : "COPY EMAIL"}
+                </span>
+              </button>
+              <a
+                href="mailto:vvikram0301@gmail.com"
+                aria-label="Email vvikram0301@gmail.com"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#060709]/80 text-[#8A909E] transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+              >
+                <Mail className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <a
+              href="https://linkedin.com/in/vikram-varkoor"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+            >
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                <rect width="4" height="12" x="2" y="9" />
+                <circle cx="4" cy="4" r="2" />
+              </svg>
+              <span>LinkedIn</span>
+            </a>
+
+            <a
+              href="https://github.com/VikramVarkoor"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span>GitHub</span>
+            </a>
+
+            <div className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#38BDF8]/60">
+              <button
+                type="button"
+                onClick={onOpenCV}
+                className="inline-flex min-h-[40px] items-center gap-2 font-mono-tech text-xs text-[#F4F5F7] transition-colors hover:text-[#38BDF8]"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#38BDF8]" />
+                <span>Resume / CV</span>
+              </button>
+              <a
+                href="/Vikram_Varkoor_CV_General.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Download Resume PDF"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#060709]/80 text-[#8A909E] transition-colors hover:border-[#38BDF8]/60 hover:text-[#38BDF8]"
+              >
+                <Download className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <button
+              type="button"
+              data-contact-ask-ai
+              onClick={openAI}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5B869]/40 bg-[#E5B869]/15 px-4 py-2.5 font-mono-tech text-xs font-medium text-[#E5B869] backdrop-blur-md transition-colors hover:border-[#E5B869] hover:bg-[#E5B869]/25"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>[ ASK AI ]</span>
+            </button>
+          </div>
+
+          <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/[0.08] pt-6 font-mono-tech text-[11px] text-[#8A909E] sm:flex-row">
+            <span>VIKRAM VARKOOR // DUBAI, UAE</span>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="inline-flex min-h-[36px] items-center rounded-full border border-white/15 bg-[#0C0E13]/80 px-3.5 py-1 font-mono-tech text-[11px] text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+            >
+              [ &uarr; TOP ]
+            </button>
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}

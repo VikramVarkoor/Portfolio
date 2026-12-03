@@ -8,6 +8,8 @@ import { SPOTLIGHT_CASE_STUDIES } from "@/data/spotlightCaseStudies";
 import SpotlightTemplate from "@/components/spotlight/SpotlightTemplate";
 import ArchiveDossierTemplate from "@/components/archive/ArchiveDossierTemplate";
 
+const DEEP_DIVE_SLUGS = new Set<string>(["churn"]);
+
 export async function generateStaticParams() {
   return ALL_PROJECTS.map((project) => ({ slug: project.slug }));
 }
@@ -63,6 +65,7 @@ export default async function ProjectDetailPage({
       project={project}
       prevProject={prevProject}
       nextProject={nextProject}
+      isDeepDive={DEEP_DIVE_SLUGS.has(project.slug)}
     />
   );
 }

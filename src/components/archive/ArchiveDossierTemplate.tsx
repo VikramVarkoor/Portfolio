@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import SpecularGrid from "@/components/spotlight/SpecularGrid";
@@ -10,12 +11,16 @@ interface ArchiveDossierTemplateProps {
   project: ProjectItem;
   prevProject: ProjectItem;
   nextProject: ProjectItem;
+  isDeepDive?: boolean;
+  featuredModule?: ReactNode;
 }
 
 export default function ArchiveDossierTemplate({
   project,
   prevProject,
   nextProject,
+  isDeepDive = false,
+  featuredModule,
 }: ArchiveDossierTemplateProps) {
   const { openDossiers } = useShellDrawer();
   const isHardware = project.category === "Hardware & FPGA";
@@ -42,16 +47,29 @@ export default function ArchiveDossierTemplate({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/#archive"
+              href="/"
               className="inline-flex min-h-[44px] items-center gap-2 border border-white/[0.08] bg-[#0C0E13] px-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#8A909E] transition-colors hover:border-white/25 hover:text-[#F4F5F7]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>BACK TO PORTFOLIO</span>
             </Link>
 
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#8A909E] tabular-nums">
-              ARCHIVE // {project.index}
-            </span>
+            {isDeepDive ? (
+              <span
+                data-deep-dive-badge="true"
+                className="inline-flex items-center gap-2 border border-[#38BDF8]/30 bg-[#38BDF8]/[0.07] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#38BDF8] tabular-nums"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                />
+                <span>DEEP DIVE // {project.index}</span>
+              </span>
+            ) : (
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#8A909E] tabular-nums">
+                ARCHIVE // {project.index}
+              </span>
+            )}
 
             <span
               className={`inline-flex items-center border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] ${accentPillClass}`}
@@ -97,7 +115,7 @@ export default function ArchiveDossierTemplate({
 
           {project.metrics.length > 0 && (
             <div
-              className={`grid grid-cols-1 border border-white/[0.08] bg-white/[0.08] gap-px ${
+              className={`grid grid-cols-1 border border-white/[0.08] border-t-white/[0.18] bg-white/[0.08] gap-px ${
                 project.metrics.length >= 3
                   ? "sm:grid-cols-3"
                   : project.metrics.length === 2
@@ -168,10 +186,45 @@ export default function ArchiveDossierTemplate({
           </SpecularGrid>
         </section>
 
-        {/* 4. Engineering Breakdown & Technical Spec Box */}
+        {/* 4. Tier 1.5 Featured Module Instrumentation Slot */}
+        {featuredModule && (
+          <section
+            aria-label="Interactive engineering deep dive"
+            data-featured-module-slot="true"
+            className="relative border border-white/[0.08] border-t-white/[0.18] bg-[#0C0E13] p-5 sm:p-7"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 -left-1.5 font-mono text-[10px] leading-none text-white/30"
+            >
+              +
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 -right-1.5 font-mono text-[10px] leading-none text-white/30"
+            >
+              +
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-2 -left-1.5 font-mono text-[10px] leading-none text-white/30"
+            >
+              +
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-2 -right-1.5 font-mono text-[10px] leading-none text-white/30"
+            >
+              +
+            </span>
+            {featuredModule}
+          </section>
+        )}
+
+        {/* 5. Engineering Breakdown & Technical Spec Box */}
         <section
           aria-label="Engineering breakdown and technical specifications"
-          className="grid grid-cols-1 lg:grid-cols-12 border border-white/[0.08] bg-white/[0.08] gap-px"
+          className="grid grid-cols-1 lg:grid-cols-12 border border-white/[0.08] border-t-white/[0.18] bg-white/[0.08] gap-px"
         >
           {/* Left 65% Editorial Breakdown */}
           <div className="lg:col-span-8 bg-[#0C0E13] p-6 sm:p-8 space-y-6">
@@ -261,7 +314,7 @@ export default function ArchiveDossierTemplate({
 
                 <div className="border-b border-white/[0.06] pb-3.5 space-y-1">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
-                    ROLE / SCOPE
+                    SCOPE
                   </dt>
                   <dd className="font-mono text-xs text-[#F4F5F7]">
                     {dossier.scope}
@@ -270,10 +323,10 @@ export default function ArchiveDossierTemplate({
 
                 <div className="border-b border-white/[0.06] pb-3.5 space-y-1">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
-                    KEY DELIVERABLE
+                    VERIFIED OUTCOME
                   </dt>
                   <dd className="font-sans text-[14px] leading-[1.5] text-[#F4F5F7]">
-                    {dossier.deliverable}
+                    {project.workflowImpact}
                   </dd>
                 </div>
 
@@ -331,7 +384,7 @@ export default function ArchiveDossierTemplate({
             >
               <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E] tabular-nums transition-colors group-hover:text-[#F4F5F7]">
                 <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-                <span>PREV ARCHIVE // {prevProject.index}</span>
+                <span>PREV BUILD // {prevProject.index}</span>
               </span>
               <span className="mt-2 font-sans text-base font-medium tracking-[-0.02em] text-[#F4F5F7]">
                 {prevProject.title}
@@ -343,7 +396,7 @@ export default function ArchiveDossierTemplate({
               className="group flex min-h-[76px] flex-col justify-between bg-[#0C0E13] p-5 text-left sm:items-end sm:text-right transition-colors hover:bg-[#11141B]"
             >
               <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E] tabular-nums transition-colors group-hover:text-[#F4F5F7]">
-                <span>NEXT ARCHIVE // {nextProject.index}</span>
+                <span>NEXT BUILD // {nextProject.index}</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </span>
               <span className="mt-2 font-sans text-base font-medium tracking-[-0.02em] text-[#F4F5F7]">

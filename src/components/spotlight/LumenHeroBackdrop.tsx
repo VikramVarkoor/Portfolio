@@ -23,9 +23,9 @@ interface PrismEmitPacket {
 }
 
 const LANE_DEFS = [
-  { label: "LLAMA 3.3 70B", yFrac: 0.3, speed: 0.24 },
-  { label: "QWEN 3 32B", yFrac: 0.5, speed: 0.2 },
-  { label: "KIMI K2", yFrac: 0.7, speed: 0.22 },
+  { label: "GPT-OSS 120B", yFrac: 0.3, speed: 0.24 },
+  { label: "QWEN 3.8 27B", yFrac: 0.5, speed: 0.2 },
+  { label: "GEMINI FLASH LITE", yFrac: 0.7, speed: 0.22 },
 ] as const;
 
 const PACKETS: StreamPacket[] = Array.from({ length: 42 }, (_, i) => ({
@@ -262,7 +262,7 @@ export default function LumenHeroBackdrop({
 
         ctx.font = '600 9.5px "Geist Mono", ui-monospace, monospace';
         ctx.fillStyle = "rgba(229, 184, 105, 0.92)";
-        ctx.fillText("JACCARD JUDGE", prismX - 38, prismY + 42);
+        ctx.fillText("GEMINI JUDGE", prismX - 35, prismY + 42);
 
         // Emit verified Silicon Gold consensus pulses rightward out of Prism
         ctx.strokeStyle = "rgba(229, 184, 105, 0.35)";

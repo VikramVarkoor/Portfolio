@@ -24,8 +24,8 @@ interface WorkerLaneDef {
 const WORKER_LANES: WorkerLaneDef[] = [
   {
     id: 1,
-    tag: "LANE 01 // LLAMA 3.3 70B",
-    cursorTag: "LLAMA-70B",
+    tag: "LANE 01 // GPT-OSS 120B (GROQ)",
+    cursorTag: "GPT-OSS-120B",
     cursorColor: "#38BDF8",
     targetRate: 780,
     yFrac: 0.21,
@@ -36,8 +36,8 @@ const WORKER_LANES: WorkerLaneDef[] = [
   },
   {
     id: 2,
-    tag: "LANE 02 // QWEN 3 32B",
-    cursorTag: "QWEN-32B",
+    tag: "LANE 02 // QWEN 3.8 27B (GROQ)",
+    cursorTag: "QWEN-3.8-27B",
     cursorColor: "#E2E8F0",
     targetRate: 640,
     yFrac: 0.5,
@@ -48,8 +48,8 @@ const WORKER_LANES: WorkerLaneDef[] = [
   },
   {
     id: 3,
-    tag: "LANE 03 // KIMI K2",
-    cursorTag: "KIMI-K2",
+    tag: "LANE 03 // GEMINI FLASH LITE",
+    cursorTag: "GEMINI-LITE",
     cursorColor: "#E5B869",
     targetRate: 710,
     yFrac: 0.79,
@@ -62,28 +62,28 @@ const WORKER_LANES: WorkerLaneDef[] = [
 ];
 
 const JACCARD_PAIRS = [
-  { pair: "L∩Q", score: "0.89", pct: 89 },
-  { pair: "Q∩K", score: "0.87", pct: 87 },
-  { pair: "L∩K", score: "0.84", pct: 84 },
+  { pair: "G∩Q", score: "0.89", pct: 89 },
+  { pair: "Q∩F", score: "0.87", pct: 87 },
+  { pair: "G∩F", score: "0.84", pct: 84 },
 ] as const;
 
 const PROOF_PLATES = [
   {
-    tag: "CONCURRENT FAN-OUT",
-    value: "3x PARALLEL SSE LANES",
-    sub: "Promise.all dispatches Llama, Qwen & Kimi simultaneously",
+    tag: "REDIS SINGLEFLIGHT",
+    value: "300 -> 15 HERD CALLS",
+    sub: "SET NX PX lease coalesces 20x concurrent bursts across replicas",
     accent: "#38BDF8",
   },
   {
-    tag: "INTER-AGENT OVERLAP",
-    value: "JACCARD CONSENSUS JUDGE",
-    sub: "Computes 0 to 100% agreement & strips single-model drift",
+    tag: "30MS SSE BATCHING",
+    value: "-23% CPU PER REQ",
+    sub: "3.89ms to 3.00ms median at 300 req/s; 18ms closed-tab abort",
     accent: "#E5B869",
   },
   {
-    tag: "BENCHMARK SCORING",
-    value: "MULTI-MODEL VERIFICATION",
-    sub: "1-to-10 rubric & Supabase Postgres audit trail",
+    tag: "VERIFIED HARDENING",
+    value: "553 TESTS · 369K FLOOD",
+    sub: "Zero service-role RLS, 45s blue/green drain & Gemini Judge",
     accent: "#38BDF8",
   },
 ] as const;
@@ -405,7 +405,7 @@ export default function LumenParallelRouting({
 
         ctx.font = '600 9px "Geist Mono", ui-monospace, monospace';
         ctx.fillStyle = "#38BDF8";
-        ctx.fillText("SSE ROUTER", routerX - 27, routerY + 25);
+        ctx.fillText("REDIS + SSE", routerX - 31, routerY + 25);
 
         // Router -> 3 Worker Lanes Cyan SSE Splines + Racing Packets
         const splineReveal = clamp01((p - 0.14) / 0.14);
@@ -1065,7 +1065,7 @@ export default function LumenParallelRouting({
               >
                 <div>
                   <div className="mb-2.5 flex items-center justify-between border-b border-white/[0.08] pb-2 font-mono text-[10px] tracking-[0.12em]">
-                    <span className="text-[#E5B869]">CONSENSUS VERDICT // JACCARD JUDGE</span>
+                    <span className="text-[#E5B869]">GEMINI JUDGE // JACCARD MATRIX</span>
                     <span className="text-[#38BDF8]">OUTLIER STRIPPED</span>
                   </div>
 
@@ -1161,7 +1161,7 @@ export default function LumenParallelRouting({
                 </div>
               ))}
 
-              {/* 4th Silicon Gold JUDGE // JACCARD Cursor */}
+              {/* 4th Silicon Gold JUDGE // GEMINI Cursor */}
               <div
                 ref={judgeCursorRef}
                 style={{ opacity: 0 }}
@@ -1169,7 +1169,7 @@ export default function LumenParallelRouting({
               >
                 <CursorArrow />
                 <span className="mt-2.5 rounded border border-[#E5B869]/80 bg-[#060709]/95 px-2 py-0.5 font-mono text-[9.5px] leading-none font-semibold tracking-[0.06em] text-[#E5B869]">
-                  JUDGE // JACCARD
+                  JUDGE // GEMINI
                 </span>
               </div>
             </div>
@@ -1276,8 +1276,8 @@ export default function LumenParallelRouting({
             {phaseIdx === 2 && (
               <div className="border border-[#E5B869]/60 bg-[#0C0E13] p-3.5">
                 <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] text-[#E5B869]">
-                  <span>JACCARD CONSENSUS JUDGE</span>
-                  <span>L∩Q 0.89 · Q∩K 0.87 · L∩K 0.84</span>
+                  <span>GEMINI JUDGE // JACCARD</span>
+                  <span>G∩Q 0.89 · Q∩F 0.87 · G∩F 0.84</span>
                 </div>
                 <p className="font-sans text-xs leading-relaxed text-[#F4F5F7]">
                   Verified unanimous commit quorum epochs &amp; bounded read leases while stripping

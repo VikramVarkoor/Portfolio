@@ -118,7 +118,20 @@ const PROJECT_MATCH_RULES: { slug: string; patterns: string[] }[] = [
   },
   {
     slug: "lumen",
-    patterns: ["lumen", "jaccard", "judge", "council", "parallel"],
+    patterns: [
+      "lumen",
+      "jaccard",
+      "judge",
+      "council",
+      "parallel",
+      "gpt-oss",
+      "singleflight",
+      "redis",
+      "blue/green",
+      "553",
+      "abuse",
+      "sse batching",
+    ],
   },
   {
     slug: "deriv",

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import {
   ALL_PROJECTS,
@@ -7,6 +8,10 @@ import {
 import { SPOTLIGHT_CASE_STUDIES } from "@/data/spotlightCaseStudies";
 import SpotlightTemplate from "@/components/spotlight/SpotlightTemplate";
 import ArchiveDossierTemplate from "@/components/archive/ArchiveDossierTemplate";
+import AdMeasurementBench from "@/components/archive/benches/AdMeasurementBench";
+import DerivRiskBench from "@/components/archive/benches/DerivRiskBench";
+import ChurnRetentionBench from "@/components/archive/benches/ChurnRetentionBench";
+import SmartMeterScaleBench from "@/components/archive/benches/SmartMeterScaleBench";
 
 const DEEP_DIVE_SLUGS = new Set<string>([
   "ad-measurement",
@@ -65,12 +70,24 @@ export default async function ProjectDetailPage({
   const nextProject =
     ARCHIVE_PROJECTS[(safeIndex + 1) % ARCHIVE_PROJECTS.length];
 
+  let featuredModule: ReactNode = undefined;
+  if (project.slug === "ad-measurement") {
+    featuredModule = <AdMeasurementBench key="ad-measurement" />;
+  } else if (project.slug === "deriv") {
+    featuredModule = <DerivRiskBench key="deriv" />;
+  } else if (project.slug === "churn") {
+    featuredModule = <ChurnRetentionBench key="churn" />;
+  } else if (project.slug === "smartmeter") {
+    featuredModule = <SmartMeterScaleBench key="smartmeter" />;
+  }
+
   return (
     <ArchiveDossierTemplate
       project={project}
       prevProject={prevProject}
       nextProject={nextProject}
       isDeepDive={DEEP_DIVE_SLUGS.has(project.slug)}
+      featuredModule={featuredModule}
     />
   );
 }

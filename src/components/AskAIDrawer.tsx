@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Send, Sparkles, X } from "lucide-react";
 import { useShellDrawer } from "@/components/shell/ShellDrawerContext";
 import { answerFromLocalContext } from "@/app/lib/chat-context";
@@ -13,8 +13,12 @@ import {
 } from "@/lib/webgpu-llm";
 
 interface Message {
+  id: number;
   role: "user" | "assistant";
   content: string;
+  thinking?: boolean;
+  thoughtSeconds?: string;
+  streaming?: boolean;
 }
 
 interface AskAIDrawerProps {
@@ -31,6 +35,35 @@ const STARTERS = [
   "Summarize Vikram's AI & data engineering stack.",
 ];
 
+const THINKING_STEPS = [
+  "Scanning portfolio index",
+  "Cross-referencing telemetry",
+  "Composing grounded reply",
+] as const;
+
+function splitSourceTag(
+  content: string,
+  isStreaming?: boolean
+): { body: string; source: string | null } {
+  const fullMatch = content.match(/\s*(\[source:[^\]]+\])\s*$/i);
+  if (fullMatch) {
+    return {
+      body: content.slice(0, fullMatch.index).trimEnd(),
+      source: fullMatch[1],
+    };
+  }
+  if (isStreaming) {
+    const partialMatch = content.match(/\s*\[source:[^\]]*$/i);
+    if (partialMatch && partialMatch.index !== undefined) {
+      return {
+        body: content.slice(0, partialMatch.index).trimEnd(),
+        source: null,
+      };
+    }
+  }
+  return { body: content, source: null };
+}
+
 export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
   const { activeDrawer, renderedDrawer, isDesktopPush, closeAll } =
     useShellDrawer();
@@ -39,6 +72,7 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
 
   const [messages, setMessages] = useState<Message[]>([
     {
+      id: 0,
       role: "assistant",
       content:
         "Ask me anything about Vikram's FPGA accelerators, forecasting pipelines, RAG systems, or how his work fits your team's workflow.",
@@ -46,6 +80,7 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [thinkingStepIdx, setThinkingStepIdx] = useState(0);
 
   const [webgpuSupported, setWebgpuSupported] = useState(false);
   const [engineMode, setEngineMode] = useState<EngineMode>("local");
@@ -55,6 +90,35 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
   const drawerRootRef = useRef<HTMLElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const msgIdRef = useRef(1);
+  const sessionIdRef = useRef(0);
+  const thinkTimeoutRef = useRef<number | null>(null);
+  const stepIntervalRef = useRef<number | null>(null);
+  const streamIntervalRef = useRef<number | null>(null);
+
+  const clearLocalTimers = useCallback(() => {
+    if (thinkTimeoutRef.current !== null) {
+      window.clearTimeout(thinkTimeoutRef.current);
+      thinkTimeoutRef.current = null;
+    }
+    if (stepIntervalRef.current !== null) {
+      window.clearInterval(stepIntervalRef.current);
+      stepIntervalRef.current = null;
+    }
+    if (streamIntervalRef.current !== null) {
+      window.clearInterval(streamIntervalRef.current);
+      streamIntervalRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      sessionIdRef.current += 1;
+      clearLocalTimers();
+    };
+  }, [clearLocalTimers]);
 
   useEffect(() => {
     setWebgpuSupported(isDesktopWebGPUAvailable());
@@ -62,6 +126,12 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
       setWebgpuStatus("ready");
     }
   }, []);
+
+  useEffect(() => {
+    const scrollEl = scrollContainerRef.current;
+    if (!scrollEl || !isOpen) return;
+    scrollEl.scrollTop = scrollEl.scrollHeight;
+  }, [messages, thinkingStepIdx, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -157,60 +227,194 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
     const trimmed = text.slice(0, 500).trim();
     if (!trimmed || loading) return;
 
-    const userMsg: Message = { role: "user", content: trimmed };
+    clearLocalTimers();
+    const currentSession = ++sessionIdRef.current;
+
+    const userMsg: Message = {
+      id: msgIdRef.current++,
+      role: "user",
+      content: trimmed,
+    };
+    const assistantId = msgIdRef.current++;
     const grounded = answerFromLocalContext(trimmed);
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     setInput("");
     setFallbackNotice(null);
+    setThinkingStepIdx(0);
 
     if (engineMode !== "webgpu" || !isWebGPUReady()) {
+      if (reducedMotion) {
+        setMessages((prev) => [
+          ...prev,
+          userMsg,
+          { id: assistantId, role: "assistant", content: grounded },
+        ]);
+        return;
+      }
+
+      const thinkDurationMs = 1100 + Math.floor(Math.random() * 501);
+      const thoughtSecs = (thinkDurationMs / 1000).toFixed(1);
+
       setMessages((prev) => [
         ...prev,
         userMsg,
-        { role: "assistant", content: grounded },
+        {
+          id: assistantId,
+          role: "assistant",
+          content: "",
+          thinking: true,
+        },
       ]);
+
+      stepIntervalRef.current = window.setInterval(() => {
+        if (sessionIdRef.current !== currentSession) return;
+        setThinkingStepIdx((prev) => (prev + 1) % THINKING_STEPS.length);
+      }, 420);
+
+      thinkTimeoutRef.current = window.setTimeout(() => {
+        if (sessionIdRef.current !== currentSession) return;
+        if (stepIntervalRef.current !== null) {
+          window.clearInterval(stepIntervalRef.current);
+          stepIntervalRef.current = null;
+        }
+        thinkTimeoutRef.current = null;
+
+        const tokens = grounded.split(/(\s+)/);
+        const step = Math.max(2, Math.ceil(tokens.length / 36));
+        let cursor = step;
+
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  thinking: false,
+                  thoughtSeconds: thoughtSecs,
+                  streaming: cursor < tokens.length,
+                  content: tokens.slice(0, cursor).join(""),
+                }
+              : m
+          )
+        );
+
+        if (cursor >= tokens.length) return;
+
+        streamIntervalRef.current = window.setInterval(() => {
+          if (sessionIdRef.current !== currentSession) return;
+          cursor += step;
+          const done = cursor >= tokens.length;
+
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    streaming: !done,
+                    content: done ? grounded : tokens.slice(0, cursor).join(""),
+                  }
+                : m
+            )
+          );
+
+          if (done && streamIntervalRef.current !== null) {
+            window.clearInterval(streamIntervalRef.current);
+            streamIntervalRef.current = null;
+          }
+        }, 14);
+      }, thinkDurationMs);
+
       return;
     }
 
     setLoading(true);
+    const gpuThinkStart = Date.now();
+    let receivedFirstToken = false;
+
     setMessages((prev) => [
       ...prev,
       userMsg,
-      { role: "assistant", content: "" },
+      {
+        id: assistantId,
+        role: "assistant",
+        content: "",
+        thinking: !reducedMotion,
+      },
     ]);
+
+    if (!reducedMotion) {
+      stepIntervalRef.current = window.setInterval(() => {
+        if (sessionIdRef.current !== currentSession) return;
+        setThinkingStepIdx((prev) => (prev + 1) % THINKING_STEPS.length);
+      }, 420);
+    }
 
     try {
       const streamed = await streamWebGPUReply(trimmed, grounded, (partial) => {
-        setMessages((prev) => {
-          const updated = [...prev];
-          const lastIdx = updated.length - 1;
-          if (lastIdx >= 0 && updated[lastIdx].role === "assistant") {
-            updated[lastIdx] = { role: "assistant", content: partial };
+        if (!receivedFirstToken && partial.length > 0) {
+          receivedFirstToken = true;
+          if (stepIntervalRef.current !== null) {
+            window.clearInterval(stepIntervalRef.current);
+            stepIntervalRef.current = null;
           }
-          return updated;
-        });
+        }
+        const thoughtSeconds = ((Date.now() - gpuThinkStart) / 1000).toFixed(1);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  thinking: false,
+                  thoughtSeconds: m.thoughtSeconds ?? thoughtSeconds,
+                  streaming: true,
+                  content: partial,
+                }
+              : m
+          )
+        );
       });
 
-      setMessages((prev) => {
-        const updated = [...prev];
-        const lastIdx = updated.length - 1;
-        if (lastIdx >= 0 && updated[lastIdx].role === "assistant") {
-          updated[lastIdx] = { role: "assistant", content: streamed };
-        }
-        return updated;
-      });
+      if (stepIntervalRef.current !== null) {
+        window.clearInterval(stepIntervalRef.current);
+        stepIntervalRef.current = null;
+      }
+
+      const finalThoughtSeconds = ((Date.now() - gpuThinkStart) / 1000).toFixed(1);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                thinking: false,
+                thoughtSeconds: m.thoughtSeconds ?? finalThoughtSeconds,
+                streaming: false,
+                content: streamed,
+              }
+            : m
+        )
+      );
     } catch {
+      if (stepIntervalRef.current !== null) {
+        window.clearInterval(stepIntervalRef.current);
+        stepIntervalRef.current = null;
+      }
       setEngineMode("local");
       setWebgpuStatus("error");
       setFallbackNotice("WEBGPU FALLBACK // LOCAL INDEX ACTIVE");
-      setMessages((prev) => {
-        const updated = [...prev];
-        const lastIdx = updated.length - 1;
-        if (lastIdx >= 0 && updated[lastIdx].role === "assistant") {
-          updated[lastIdx] = { role: "assistant", content: grounded };
-        }
-        return updated;
-      });
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                thinking: false,
+                streaming: false,
+                content: grounded,
+              }
+            : m
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -309,30 +513,75 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
       </div>
 
       <div
+        ref={scrollContainerRef}
         data-drawer-scroll="true"
-        className="mt-3.5 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1"
+        className="mt-3.5 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1"
       >
-        {messages.map((m, idx) => (
-          <div
-            key={idx}
-            className={`rounded-xl px-4 py-3 text-xs leading-relaxed ${
-              m.role === "user"
-                ? "ml-8 border border-[#E5B869]/30 bg-[#E5B869]/10 text-[#F4F5F7]"
-                : "mr-6 border border-white/10 bg-[#060709]/80 text-[#F4F5F7]/85"
-            }`}
-          >
-            {m.content || (loading && idx === messages.length - 1 ? "Generating on GPU..." : "")}
-          </div>
-        ))}
+        {messages.map((m) => {
+          const parsed =
+            m.role === "assistant"
+              ? splitSourceTag(m.content, m.streaming)
+              : { body: m.content, source: null };
+
+          return (
+            <div
+              key={m.id}
+              className={`rounded-xl px-4 py-3.5 font-sans text-[15px] leading-[1.68] text-[#ECEFF4] ${
+                m.role === "user"
+                  ? "ml-6 border border-[#E5B869]/30 bg-[#E5B869]/10"
+                  : "mr-4 border border-white/10 bg-[#060709]/85"
+              }`}
+            >
+              {m.role === "assistant" && m.thinking ? (
+                <div className="flex items-start gap-2.5 py-0.5">
+                  <Sparkles className="mt-1 h-4 w-4 shrink-0 animate-pulse text-[#E5B869]" />
+                  <div className="min-w-0">
+                    <div className="animate-pulse text-[14px] font-medium text-[#E5B869]/90">
+                      Thinking...
+                    </div>
+                    <div className="mt-0.5 font-mono text-[11px] tracking-[0.04em] text-[#8A909E]">
+                      {THINKING_STEPS[thinkingStepIdx]}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {m.role === "assistant" && m.thoughtSeconds && (
+                    <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[11px] tracking-[0.03em] text-[#8A909E]">
+                      <Sparkles className="h-3 w-3 text-[#E5B869]/75" />
+                      <span>Thought for {m.thoughtSeconds}s</span>
+                    </div>
+                  )}
+
+                  <div className="break-words">
+                    {parsed.body || (loading && !m.thinking ? "Generating on GPU..." : "")}
+                    {m.streaming && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-1 inline-block h-3.5 w-1.5 animate-pulse bg-[#E5B869] align-middle"
+                      />
+                    )}
+                  </div>
+
+                  {parsed.source && (
+                    <div className="mt-2.5 inline-flex border border-white/[0.08] bg-[#0C0E13] px-2 py-0.5 font-mono text-[11px] tracking-[0.04em] text-[#8A909E]">
+                      {parsed.source}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-2">
         {STARTERS.map((q) => (
           <button
             key={q}
             type="button"
             onClick={() => sendMessage(q)}
-            className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] text-[#8A909E] hover:border-[#E5B869]/40 hover:text-[#F4F5F7]"
+            className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-left text-[13px] leading-snug text-[#8A909E] transition-colors hover:border-[#E5B869]/40 hover:text-[#ECEFF4]"
           >
             {q}
           </button>
@@ -351,14 +600,14 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about a project or workflow..."
-          className="flex-1 rounded-full border border-white/15 bg-[#060709] px-4 py-2 text-xs text-[#F4F5F7] placeholder:text-[#8A909E] focus:border-[#E5B869]/60 focus:outline-none"
+          className="flex-1 rounded-full border border-white/15 bg-[#060709] px-4 py-2.5 font-sans text-base text-[#ECEFF4] placeholder:text-[#8A909E] focus:border-[#E5B869]/60 focus:outline-none sm:text-[15px]"
         />
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E5B869] text-[#060709] transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E5B869] text-[#060709] transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          <Send className="h-3.5 w-3.5" />
+          <Send className="h-4 w-4" />
         </button>
       </form>
     </>

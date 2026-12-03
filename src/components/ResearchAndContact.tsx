@@ -278,11 +278,11 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
             </div>
 
             <h2 className="font-display mt-5 text-3xl font-bold !tracking-[-0.04em] text-[#F4F5F7] sm:text-5xl">
-              Put silicon-to-AI engineering to work.
+              Hardware discipline. Production AI speed.
             </h2>
 
             <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#8A909E] sm:text-base">
-              Dubai, UAE // Hardware, Edge ML &amp; Production AI Systems
+              I build systems that cut latency and cost at the architecture layer: 17-second FPGA medical screening, leakage-proof forecasting, and resilient multi-model backends.
             </p>
           </div>
 

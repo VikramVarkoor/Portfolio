@@ -545,7 +545,7 @@ export default function Hero({ onOpenCV }: HeroProps) {
               that replace slow,
             </span>{" "}
             <span data-weight="medium" data-tone="muted" className="hero-shard inline-block will-change-transform">
-              expensive workflows—from
+              expensive workflows: from
             </span>{" "}
             <span
               data-weight="medium"

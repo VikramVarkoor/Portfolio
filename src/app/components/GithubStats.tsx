@@ -53,7 +53,7 @@ export default function GithubStats() {
                     : 'no recent push data'}
                 </div>
                 <div className="ghstats-line dim">
-                  {stats.publicRepos ?? '—'} public repos · {stats.followers ?? '—'} followers
+                  {stats.publicRepos ?? '--'} public repos · {stats.followers ?? '--'} followers
                 </div>
               </>
             ) : (

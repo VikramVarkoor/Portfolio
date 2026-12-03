@@ -48,12 +48,17 @@ export function buildChatContext(): string {
     .join("\n");
 
   const eduBlock = educationRows
-    .map(
-      (e) =>
-        `${stripEmDash(e.title)} - ${stripEmDash(e.venue)}, ${stripEmDash(e.note)}${
-          e.badge ? ` (${stripEmDash(badgeText(e.badge))})` : ""
-        }. Status: ${stripEmDash(e.status)}.`
-    )
+    .map((e) => {
+      const isHeriotWatt = e.venue.toLowerCase().includes("heriot-watt");
+      const scholarships = isHeriotWatt
+        ? "Postgraduate Merit Scholarship, Duffin Family Future Shapers Scholarship"
+        : e.badge
+          ? stripEmDash(badgeText(e.badge))
+          : "";
+      return `${stripEmDash(e.title)} - ${stripEmDash(e.venue)}, ${stripEmDash(e.note)}${
+        scholarships ? ` (${scholarships})` : ""
+      }. Status: ${stripEmDash(e.status)}.`;
+    })
     .join("\n");
 
   const pubBlock = getPublishedIeeeRows()
@@ -161,23 +166,17 @@ const PROJECT_MATCH_RULES: { slug: string; patterns: string[] }[] = [
   },
 ];
 
+function matchesPhrase(query: string, phrase: string): boolean {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escaped}\\b`, "i").test(query);
+}
+
 export function answerFromLocalContext(rawQuery: string): string {
   const q = rawQuery.toLowerCase().trim();
 
-  if (
-    q.includes("publication") ||
-    q.includes("paper") ||
-    q.includes("ieee") ||
-    q.includes("research")
-  ) {
-    const pubs = getPublishedIeeeRows()
-      .map((p) => `${stripEmDash(p.venue)}: "${stripEmDash(p.title)}" (${p.status})`)
-      .join(" and ");
-    return `Vikram has two published IEEE papers: ${pubs}. [source: Publications]`;
-  }
-
+  // Match specific project titles, slugs, and distinctive project terms first
   for (const rule of PROJECT_MATCH_RULES) {
-    if (rule.patterns.some((pat) => q.includes(pat))) {
+    if (rule.patterns.some((pat) => matchesPhrase(q, pat))) {
       const proj = ALL_PROJECTS.find((p) => p.slug === rule.slug);
       if (proj) {
         const keyFacts = proj.bullets.slice(0, 2).map(stripEmDash).join(" ");
@@ -186,14 +185,31 @@ export function answerFromLocalContext(rawQuery: string): string {
     }
   }
 
-  if (q.includes("education") || q.includes("degree") || q.includes("university") || q.includes("msc")) {
-    const edu = educationRows
-      .map((e) => `${stripEmDash(e.title)} at ${stripEmDash(e.venue)} (${stripEmDash(e.status)})`)
-      .join("; ");
-    return `Vikram completed ${edu}. [source: Education]`;
+  if (/\b(publications?|papers?|ieee|research|published)\b/i.test(q)) {
+    const pubs = getPublishedIeeeRows()
+      .map((p) => `${stripEmDash(p.venue)}: "${stripEmDash(p.title)}" (${p.status})`)
+      .join(" and ");
+    return `Vikram has two published IEEE papers: ${pubs}. [source: Publications]`;
   }
 
-  if (q.includes("stack") || q.includes("skill") || q.includes("data engineering") || q.includes("ai")) {
+  if (
+    /\b(education|degree|university|msc|bsc|scholarships?|merit|duffin|heriot)\b/i.test(
+      q
+    )
+  ) {
+    const edu = educationRows
+      .map((e) => {
+        const isHeriotWatt = e.venue.toLowerCase().includes("heriot-watt");
+        const badgePart = isHeriotWatt
+          ? " with Postgraduate Merit Scholarship and Duffin Family Future Shapers Scholarship"
+          : "";
+        return `${stripEmDash(e.title)} at ${stripEmDash(e.venue)} (${stripEmDash(e.status)})${badgePart}`;
+      })
+      .join("; ");
+    return `Vikram's education includes ${edu}. [source: Education]`;
+  }
+
+  if (/\b(stack|skills?|data engineering|ai)\b/i.test(q)) {
     const summary = skillsData
       .map((s) => `${stripEmDash(s.cat)} (${stripEmDash(s.items)})`)
       .join(". ");

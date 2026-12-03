@@ -92,6 +92,10 @@ export default function ClassicCVModal({ open, onClose }: ClassicCVModalProps) {
                 422 hours validating 15+ smart home/IoT devices via a standardized 17-step QA protocol.
               </li>
               <li>
+                <span className="text-[#F4F5F7]">Scholarships (Heriot-Watt University Dubai):</span>{" "}
+                Postgraduate Merit Scholarship &amp; Duffin Family Future Shapers Scholarship.
+              </li>
+              <li>
                 <span className="text-[#F4F5F7]">Publications:</span>{" "}
                 IEEE ITEC-AP 2025 &amp; IEEE ICTMOD 2024.
               </li>

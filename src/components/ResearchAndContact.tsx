@@ -122,16 +122,23 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               </p>
             </div>
 
-            <a
-              href="https://www.hw.ac.uk/dubai/study/fees-and-funding/scholarships-and-discounts/the-duffin-family-future-shapers-scholarship"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-[#E5B869]/35 bg-[#E5B869]/10 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#E5B869] transition-colors hover:border-[#E5B869]/70 hover:bg-[#E5B869]/20"
-            >
-              <Award className="h-3.5 w-3.5" />
-              <span>Duffin Family Future Shapers Scholarship</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <a
+                href="https://www.hw.ac.uk/dubai/study/fees-and-funding/scholarships-and-discounts/the-duffin-family-future-shapers-scholarship"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E5B869]/35 bg-[#E5B869]/10 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#E5B869] transition-colors hover:border-[#E5B869]/70 hover:bg-[#E5B869]/20"
+              >
+                <Award className="h-3.5 w-3.5 shrink-0" />
+                <span>Duffin Family Future Shapers Scholarship</span>
+                <ExternalLink className="h-3 w-3 shrink-0" />
+              </a>
+
+              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E5B869]/35 bg-[#E5B869]/10 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#E5B869]">
+                <Award className="h-3.5 w-3.5 shrink-0" />
+                <span>Postgraduate Merit Scholarship</span>
+              </span>
+            </div>
           </div>
 
           {/* American University in Dubai */}

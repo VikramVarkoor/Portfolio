@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   ALL_PROJECTS,
@@ -6,6 +7,7 @@ import {
   SPOTLIGHT_PROJECTS,
 } from "@/data/projects";
 import { SPOTLIGHT_CASE_STUDIES } from "@/data/spotlightCaseStudies";
+import { SPOTLIGHT_NAV_BY_SLUG } from "@/data/spotlightNavMeta";
 import SpotlightTemplate from "@/components/spotlight/SpotlightTemplate";
 import ArchiveDossierTemplate from "@/components/archive/ArchiveDossierTemplate";
 import AdMeasurementBench from "@/components/archive/benches/AdMeasurementBench";
@@ -28,13 +30,44 @@ export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
-}) {
+}): Promise<Metadata> {
   const { slug } = await params;
   const project = ALL_PROJECTS.find((p) => p.slug === slug);
   if (!project) return { title: "Project Not Found" };
+
+  const title = `${project.title} (${project.index}) | Vikram Varkoor`;
+  const description = `${project.workflowImpact} ${project.tagline}`.replace(
+    /\u2014/g,
+    "-"
+  );
+  const posterPath =
+    project.poster ??
+    SPOTLIGHT_NAV_BY_SLUG[project.slug]?.poster ??
+    "/opengraph-image";
+  const url = `https://vikramvarkoor.vercel.app/projects/${project.slug}`;
+
   return {
-    title: `${project.title} | Vikram Varkoor`,
-    description: project.tagline,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "article",
+      siteName: "Vikram Varkoor Portfolio",
+      images: [
+        {
+          url: posterPath,
+          alt: `${project.title} preview`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [posterPath],
+    },
   };
 }
 

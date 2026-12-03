@@ -1,48 +1,204 @@
-import { projects, skillsData, educationRows, publicationsRows } from '../data'
+import { ALL_PROJECTS } from "@/data/projects";
+import { skillsData, educationRows, publicationsRows } from "../data";
 
-// Builds the grounding text the chatbot is allowed to answer from. This is
-// deliberately just a compact restatement of what's already public on the
-// site itself (short descriptions + the lens summaries, not the full
-// deep-dive bullet lists), so the bot can never say anything the site
-// itself doesn't already say, and the per-request token count stays small.
-function badgeText(badge: string) {
-  return badge.replace(/^[^\w(]+/u, '').trim()
+const PUBLISHED_IEEE_VENUES = new Set([
+  "IEEE ITEC-AP 2025",
+  "IEEE ICTMOD 2024",
+]);
+
+function stripEmDash(text: string): string {
+  return text.replace(/\u2014/g, "-").replace(/\u2013/g, "-");
+}
+
+function badgeText(badge: string): string {
+  return badge.replace(/^[^\w(]+/u, "").trim();
+}
+
+function getPublishedIeeeRows() {
+  return publicationsRows.filter((row) => PUBLISHED_IEEE_VENUES.has(row.venue));
 }
 
 export function buildChatContext(): string {
-  const projectBlocks = projects
-    .map(p => {
-      const extra = p.swSummary || p.hwSummary || ''
-      const links = p.links.length ? `Links: ${p.links.map(l => `${l.label} (${l.href})`).join(', ')}` : ''
-      return [`### ${p.title}`, p.kicker, p.short, extra, `Tech: ${p.tags.join(', ')}`, links]
-        .filter(Boolean)
-        .join('\n')
-    })
-    .join('\n\n')
+  const projectBlocks = ALL_PROJECTS.map((p) => {
+    const metricsLine = p.metrics
+      .map((m) => `${m.label}: ${stripEmDash(m.value)}`)
+      .join(", ");
+    const linksLine = p.links.length
+      ? `Links: ${p.links.map((l) => `${l.label} (${l.href})`).join(", ")}`
+      : "";
+    const bulletsLine = p.bullets.map(stripEmDash).join(" ");
 
-  const skillsBlock = skillsData.map(s => `${s.cat}: ${s.items}`).join('\n')
+    return [
+      `### ${p.index} - ${p.title} (${p.category})`,
+      stripEmDash(p.kicker),
+      stripEmDash(p.tagline),
+      `Workflow Impact: ${stripEmDash(p.workflowImpact)}`,
+      stripEmDash(p.summary),
+      metricsLine ? `Metrics: ${metricsLine}` : "",
+      bulletsLine ? `Details: ${bulletsLine}` : "",
+      `Tech: ${p.stack.join(", ")}`,
+      linksLine,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }).join("\n\n");
+
+  const skillsBlock = skillsData
+    .map((s) => `${stripEmDash(s.cat)}: ${stripEmDash(s.items)}`)
+    .join("\n");
 
   const eduBlock = educationRows
-    .map(e => `${e.title} — ${e.venue}, ${e.note}${e.badge ? ' (' + badgeText(e.badge) + ')' : ''}. Status: ${e.status}.`)
-    .join('\n')
+    .map(
+      (e) =>
+        `${stripEmDash(e.title)} - ${stripEmDash(e.venue)}, ${stripEmDash(e.note)}${
+          e.badge ? ` (${stripEmDash(badgeText(e.badge))})` : ""
+        }. Status: ${stripEmDash(e.status)}.`
+    )
+    .join("\n");
 
-  const pubBlock = publicationsRows.map(p => `${p.title} — ${p.venue} (${p.status})`).join('\n')
+  const pubBlock = getPublishedIeeeRows()
+    .map(
+      (p) =>
+        `${stripEmDash(p.title)} - ${stripEmDash(p.venue)} (${stripEmDash(p.status)})`
+    )
+    .join("\n");
 
   const about = [
-    'Vikram Varkoor.',
-    'BSc Electrical Engineering, American University in Dubai (graduated May 2026).',
-    'Currently an MSc Artificial Intelligence student at Heriot-Watt University Dubai.',
-    'Based in Dubai, UAE.',
-    'Technical identity sits at the intersection of FPGA/embedded hardware and AI/software systems.',
-    'Open to full-time roles.',
-    'Portfolio: vikramvarkoor.vercel.app. GitHub: github.com/VikramVarkoor. LinkedIn: linkedin.com/in/vikram-varkoor.',
-  ].join(' ')
+    "Vikram Varkoor.",
+    "BSc Electrical Engineering, American University in Dubai (graduated May 2026).",
+    "Currently an MSc Artificial Intelligence student at Heriot-Watt University Dubai.",
+    "Based in Dubai, UAE.",
+    "Portfolio ships 16 projects total: 4 Flagship Spotlights and 12 Archive builds (including 4 Tier 1.5 Deep Dives).",
+    "Technical identity sits at the intersection of FPGA/embedded hardware and AI/software systems.",
+    "Open to full-time roles.",
+    "Portfolio: vikramvarkoor.vercel.app. GitHub: github.com/VikramVarkoor. LinkedIn: linkedin.com/in/vikram-varkoor.",
+  ].join(" ");
 
   return [
     `ABOUT VIKRAM:\n${about}`,
     `EDUCATION:\n${eduBlock}`,
-    `PUBLICATIONS:\n${pubBlock}`,
+    `PUBLICATIONS (STRICTLY 2 PUBLISHED IEEE PAPERS ONLY):\n${pubBlock}`,
     `SKILLS:\n${skillsBlock}`,
-    `PROJECTS:\n${projectBlocks}`,
-  ].join('\n\n')
+    `PROJECTS (${ALL_PROJECTS.length} TOTAL):\n${projectBlocks}`,
+  ].join("\n\n");
+}
+
+const PROJECT_MATCH_RULES: { slug: string; patterns: string[] }[] = [
+  {
+    slug: "ad-measurement",
+    patterns: [
+      "ad measurement",
+      "ad-measurement",
+      "incrementality",
+      "uplift",
+      "criteo",
+      "hillstrom",
+      "cuped",
+      "olist",
+      "risk ratio",
+      "rr 1.32",
+    ],
+  },
+  {
+    slug: "synapse-pl",
+    patterns: ["synapse", "fpga", "zynq", "head system", "glcm", "alzheimer", "17s", "mri"],
+  },
+  {
+    slug: "forecast-harness",
+    patterns: ["forecast", "taxi", "electricity", "eu grid", "nyc"],
+  },
+  {
+    slug: "paperchat",
+    patterns: ["paperchat", "rag", "80mb", "fastembed", "pdf"],
+  },
+  {
+    slug: "lumen",
+    patterns: ["lumen", "jaccard", "judge", "council", "parallel"],
+  },
+  {
+    slug: "deriv",
+    patterns: ["deriv", "trading", "95.88", "cypress", "jest", "eur/usd"],
+  },
+  {
+    slug: "churn",
+    patterns: ["churn", "clv", "dbt", "youden", "duckdb", "invoice", "gamma-gamma"],
+  },
+  {
+    slug: "syncrow",
+    patterns: ["syncrow", "iot", "422", "zigbee", "mqtt"],
+  },
+  {
+    slug: "pitch",
+    patterns: ["pitch", "pydantic", "azure"],
+  },
+  {
+    slug: "audit",
+    patterns: ["audit", "crewai", "governance", "pii"],
+  },
+  {
+    slug: "smartmeter",
+    patterns: ["smart meter", "smartmeter", "pyspark", "spark", "10.5m", "parquet", "oom"],
+  },
+  {
+    slug: "powerquality",
+    patterns: ["power quality", "powerquality", "fft", "arduino", "thd"],
+  },
+  {
+    slug: "smartbin",
+    patterns: ["smart bin", "smartbin", "recycling", "mobilenet", "raspberry pi"],
+  },
+  {
+    slug: "carbon",
+    patterns: ["carbon", "odoo", "csr", "erp"],
+  },
+  {
+    slug: "retail",
+    patterns: ["retail", "tableau", "sqlite", "window"],
+  },
+  {
+    slug: "rgbled",
+    patterns: ["rgb", "pcb", "easyeda", "altium", "mosfet", "gerber"],
+  },
+];
+
+export function answerFromLocalContext(rawQuery: string): string {
+  const q = rawQuery.toLowerCase().trim();
+
+  if (
+    q.includes("publication") ||
+    q.includes("paper") ||
+    q.includes("ieee") ||
+    q.includes("research")
+  ) {
+    const pubs = getPublishedIeeeRows()
+      .map((p) => `${stripEmDash(p.venue)}: "${stripEmDash(p.title)}" (${p.status})`)
+      .join(" and ");
+    return `Vikram has two published IEEE papers: ${pubs}. [source: Publications]`;
+  }
+
+  for (const rule of PROJECT_MATCH_RULES) {
+    if (rule.patterns.some((pat) => q.includes(pat))) {
+      const proj = ALL_PROJECTS.find((p) => p.slug === rule.slug);
+      if (proj) {
+        const keyFacts = proj.bullets.slice(0, 2).map(stripEmDash).join(" ");
+        return `${stripEmDash(proj.title)} (${proj.index}): ${stripEmDash(proj.tagline)} ${stripEmDash(proj.workflowImpact)} ${keyFacts} [source: ${proj.title}]`;
+      }
+    }
+  }
+
+  if (q.includes("education") || q.includes("degree") || q.includes("university") || q.includes("msc")) {
+    const edu = educationRows
+      .map((e) => `${stripEmDash(e.title)} at ${stripEmDash(e.venue)} (${stripEmDash(e.status)})`)
+      .join("; ");
+    return `Vikram completed ${edu}. [source: Education]`;
+  }
+
+  if (q.includes("stack") || q.includes("skill") || q.includes("data engineering") || q.includes("ai")) {
+    const summary = skillsData
+      .map((s) => `${stripEmDash(s.cat)} (${stripEmDash(s.items)})`)
+      .join(". ");
+    return `Across ${ALL_PROJECTS.length} shipped projects (4 Flagship Spotlights and 12 Archive builds), Vikram's core stack spans: ${summary}. [source: Skills]`;
+  }
+
+  return `Vikram Varkoor has ${ALL_PROJECTS.length} shipped engineering builds (4 Flagship Spotlights including Synapse.PL, Forecast Harness, PaperChat, and Lumen, plus 12 Archive builds including the Ad Measurement Study across 16.1M users). Ask about any specific project, FPGA accelerator, ML pipeline, or his 2 published IEEE papers. [source: Portfolio Overview]`;
 }

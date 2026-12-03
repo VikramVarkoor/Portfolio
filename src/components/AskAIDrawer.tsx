@@ -16,7 +16,7 @@ interface AskAIDrawerProps {
 
 const STARTERS = [
   "How does Synapse.PL hit 17s on a $269 FPGA?",
-  "How can Vikram's forecasting pipeline help our ops team?",
+  "What did the Ad Measurement Study prove?",
   "Summarize Vikram's AI & data engineering stack.",
 ];
 
@@ -48,7 +48,13 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages }),
+        body: JSON.stringify({
+          message: trimmed,
+          history: messages.map((m) => ({
+            role: m.role === "user" ? "user" : "assistant",
+            text: m.content,
+          })),
+        }),
       });
 
       if (!res.ok) throw new Error("API error");
@@ -61,7 +67,7 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
         {
           role: "assistant",
           content:
-            "Couldn't reach /api/chat right now (check your local .env API key). You can still inspect all 15 case studies and download the CV directly.",
+            "Couldn't reach /api/chat right now (check your local .env API key). You can still inspect all 16 case studies and download the CV directly.",
         },
       ]);
     } finally {

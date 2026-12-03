@@ -3,11 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
-import { ARCHIVE_PROJECTS } from "@/data/projects";
+import { ARCHIVE_PROJECTS, type ProjectItem } from "@/data/projects";
+import { useRouteTransition } from "@/components/shell/RouteTransitionContext";
+
+const DEEP_DIVE_SLUGS = new Set([
+  "ad-measurement",
+  "deriv",
+  "churn",
+  "smartmeter",
+]);
 
 export default function MoreBuildsRail() {
   const [activeIndex, setActiveIndex] = useState(0);
   const dragStartX = useRef<number | null>(null);
+  const { navigateWithWipe } = useRouteTransition();
   const total = ARCHIVE_PROJECTS.length;
 
   const broadcastConstellation = (idx: number, dragDelta = 0) => {
@@ -42,6 +51,23 @@ export default function MoreBuildsRail() {
     if (delta < -40) step(1);
     else if (delta > 40) step(-1);
     else broadcastConstellation(activeIndex, 0);
+  };
+
+  const handleInspectClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    project: ProjectItem
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    const targetAccent =
+      project.category === "Hardware & FPGA" ? "gold" : "cyan";
+    navigateWithWipe(
+      `/projects/${project.slug}`,
+      `${project.index} // ${project.title.toUpperCase()}`,
+      targetAccent
+    );
   };
 
   return (
@@ -147,13 +173,20 @@ export default function MoreBuildsRail() {
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#8A909E]">
+                  <div className="flex items-center justify-between gap-2 font-mono-tech text-[11px] text-[#8A909E]">
                     <span>
                       {project.index} // {project.category.toUpperCase()}
                     </span>
-                    <span className={isCenter ? "text-[#E5B869]" : "text-[#8A909E]"}>
-                      {isCenter ? "ACTIVE" : "CLICK TO FOCUS"}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {DEEP_DIVE_SLUGS.has(project.slug) && (
+                        <span className="border border-[#38BDF8]/35 bg-[#38BDF8]/[0.08] px-1.5 py-0.5 text-[9px] tracking-[0.12em] text-[#38BDF8]">
+                          DEEP DIVE
+                        </span>
+                      )}
+                      <span className={isCenter ? "text-[#E5B869]" : "text-[#8A909E]"}>
+                        {isCenter ? "ACTIVE" : "CLICK TO FOCUS"}
+                      </span>
+                    </div>
                   </div>
 
                   <h3 className="font-display mt-3 text-xl font-semibold text-[#F4F5F7]">
@@ -184,6 +217,7 @@ export default function MoreBuildsRail() {
                   {isCenter && (
                     <Link
                       href={`/projects/${project.slug}`}
+                      onClick={(e) => handleInspectClick(e, project)}
                       className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-3.5 py-1.5 font-mono-tech text-[11px] font-semibold text-[#060709] transition-colors hover:bg-[#E5B869]"
                     >
                       <span>Inspect</span>

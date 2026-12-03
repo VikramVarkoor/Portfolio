@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
 import { useShellDrawer } from "./ShellDrawerContext";
 import { useRouteTransition } from "./RouteTransitionContext";
+import { ALL_PROJECTS, ARCHIVE_PROJECTS } from "@/data/projects";
 import { SPOTLIGHT_NAV_META, type SpotlightNavMeta } from "@/data/spotlightNavMeta";
 
 export default function DossierPushBay() {
@@ -128,8 +129,8 @@ export default function DossierPushBay() {
               onClick={handleArchiveClick}
               className="flex min-h-[44px] items-center justify-between font-mono text-[11px] tracking-[0.12em] text-[#38BDF8]"
             >
-              <span>[ VIEW ALL 11 ARCHIVE BUILDS -&gt; ]</span>
-              <span className="text-[#8A909E]">15 TOTAL</span>
+              <span>[ VIEW ALL {ARCHIVE_PROJECTS.length} ARCHIVE BUILDS -&gt; ]</span>
+              <span className="text-[#8A909E]">{ALL_PROJECTS.length} TOTAL</span>
             </Link>
           </div>
         </aside>
@@ -242,9 +243,9 @@ export default function DossierPushBay() {
               onClick={handleArchiveClick}
               className="text-[#38BDF8] transition-colors hover:text-[#E5B869]"
             >
-              [ VIEW ALL 11 ARCHIVE BUILDS -&gt; ]
+              [ VIEW ALL {ARCHIVE_PROJECTS.length} ARCHIVE BUILDS -&gt; ]
             </Link>
-            <span className="tabular-nums text-[#8A909E]">15 TOTAL SHIPPED</span>
+            <span className="tabular-nums text-[#8A909E]">{ALL_PROJECTS.length} TOTAL SHIPPED</span>
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { buildChatContext } from '../../lib/chat-context'
+import { answerFromLocalContext, buildChatContext } from '../../lib/chat-context'
 
 // Free-tier Gemini model, no billing required. If this ever gets
 // deprecated, swap the model id here, nothing else needs to change.
@@ -41,11 +41,6 @@ ${buildChatContext()}`
 }
 
 export async function POST(req: NextRequest) {
-  const apiKey = process.env.GEMINI_API_KEY
-  if (!apiKey) {
-    return NextResponse.json({ ok: false, error: 'not_configured' }, { status: 503 })
-  }
-
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   if (!checkRateLimit(ip)) {
     return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
@@ -61,6 +56,11 @@ export async function POST(req: NextRequest) {
   const message = (body.message || '').slice(0, 800).trim()
   if (!message) {
     return NextResponse.json({ ok: false, error: 'bad_request' }, { status: 400 })
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey) {
+    return NextResponse.json({ ok: true, reply: answerFromLocalContext(message) })
   }
 
   const history = Array.isArray(body.history) ? body.history.slice(-8) : []

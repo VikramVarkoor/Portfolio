@@ -238,10 +238,19 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
       <footer
         ref={contactRef}
         id="contact"
-        className="relative z-10 w-full overflow-hidden border-t border-white/[0.08]"
+        className="relative z-10 w-full overflow-x-clip"
       >
-        {/* Full-bleed Pointer-Reactive Volumetric ASCII Stage */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        {/* Full-bleed Pointer-Reactive Volumetric ASCII Stage with soft top/bottom vignette mask */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, black 12%, black 94%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, black 12%, black 94%, transparent 100%)",
+          }}
+        >
           <AsciiVolumetricHero ambient hostRef={contactRef} className="h-full w-full" />
           {/* Soft dark radial falloff behind left Contact CTA copy/buttons */}
           <div

@@ -195,13 +195,13 @@ export default function AsciiVolumetricHero({
         const h3 = ((Math.sin(i * 39.346 + 7.89) * 43758.5453) % 1 + 1) % 1;
         const h4 = ((Math.sin(i * 93.117 + 2.34) * 43758.5453) % 1 + 1) % 1;
 
-        dustXRatio[i] = 0.16 + h1 * 0.78;
-        dustYRatio[i] = -0.18 + h2 * 0.42;
+        dustXRatio[i] = 0.42 + h1 * 0.50;
+        dustYRatio[i] = -0.06 + h2 * 0.88;
         dustDelay[i] = h3 * 0.34;
-        dustArc[i] = (h4 - 0.5) * 200;
+        dustArc[i] = (h4 - 0.5) * 180;
         dustPhase[i] = h2 * Math.PI * 2;
-        dustSize[i] = 1.35 + h3 * 1.1;
-        dustTone[i] = h1 < 0.66 ? 0 : 1;
+        dustSize[i] = 1.35 + h3 * 1.05;
+        dustTone[i] = h1 < 0.68 ? 0 : 1;
       }
     };
 
@@ -585,6 +585,17 @@ export default function AsciiVolumetricHero({
     let lastTime = performance.now();
     let lastMobileDraw = 0;
 
+    const updateAmbientHandoffAlpha = (alpha: number) => {
+      if (!ambient) return;
+      const clamped = Math.min(1, Math.max(0, alpha));
+      canvas.style.opacity = clamped.toFixed(3);
+      container.dataset.asciiAlpha = clamped.toFixed(2);
+    };
+
+    if (ambient) {
+      updateAmbientHandoffAlpha(0);
+    }
+
     const tick = (now: number) => {
       rafId = null;
       if (!isVisible || isDocHidden || isReduced) return;
@@ -601,19 +612,31 @@ export default function AsciiVolumetricHero({
         angle += dt * 0.45;
         if (ambient) {
           if (mobileEntryStart === 0) mobileEntryStart = now;
-          const mobT = Math.min(1, (now - mobileEntryStart) / 900);
+          const mobT = Math.min(1, (now - mobileEntryStart) / 1000);
           formationProgress = 1 - Math.pow(1 - mobT, 3);
+          updateAmbientHandoffAlpha(Math.min(1, mobT / 0.42));
         }
       } else {
         angle += dt * 0.58;
         if (ambient) {
           const hostRect = hostEl.getBoundingClientRect();
           const vh = Math.max(1, window.innerHeight);
-          const rawTarget = Math.min(
+          const contactP = Math.min(
             1,
-            Math.max(0, (vh * 0.96 - hostRect.top) / (vh * 0.8))
+            Math.max(0, (vh * 0.98 - hostRect.top) / (vh * 0.93))
           );
-          formationProgress += (rawTarget - formationProgress) * 0.1;
+
+          // Crossfade cleanly over PersistentParticleStage fade-out window (0.10 -> 0.45)
+          const rawCross = Math.min(1, Math.max(0, (contactP - 0.1) / 0.35));
+          const handoffAlpha = rawCross * rawCross * (3 - 2 * rawCross);
+          updateAmbientHandoffAlpha(handoffAlpha);
+
+          // Decoupled ~1.05s silky settle so dust visibly crystallizes even after fast scroll glides
+          const diff = contactP - formationProgress;
+          const expStep = Math.abs(diff) * (1 - Math.exp(-dt * (diff >= 0 ? 2.3 : 3.6)));
+          const maxStep = dt * (diff >= 0 ? 0.92 : 1.4);
+          const step = Math.min(maxStep, expStep);
+          formationProgress += diff >= 0 ? step : -step;
         }
       }
 
@@ -624,6 +647,7 @@ export default function AsciiVolumetricHero({
     const startLoop = () => {
       if (isReduced) {
         formationProgress = 1;
+        updateAmbientHandoffAlpha(1);
         container.dataset.asciiActive = "false";
         renderFrame(0.65);
         return;
@@ -632,6 +656,7 @@ export default function AsciiVolumetricHero({
         if (ambient && !isDesktop) {
           mobileEntryStart = 0;
           formationProgress = 0;
+          updateAmbientHandoffAlpha(0);
         }
         container.dataset.asciiActive = "true";
         lastTime = performance.now();
@@ -645,6 +670,9 @@ export default function AsciiVolumetricHero({
         rafId = null;
       }
       container.dataset.asciiActive = "false";
+      if (ambient && (!isVisible || isDocHidden)) {
+        updateAmbientHandoffAlpha(0);
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -762,6 +790,7 @@ export default function AsciiVolumetricHero({
       ref={containerRef}
       data-volumetric-ascii={ambient ? "contact" : "lab"}
       data-ascii-active="false"
+      data-ascii-alpha={ambient ? "0.00" : "1.00"}
       className={
         ambient
           ? `relative h-full w-full overflow-hidden bg-transparent ${className}`

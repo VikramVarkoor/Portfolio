@@ -158,8 +158,45 @@ export const SPOTLIGHT_PROJECTS: ProjectItem[] = [
 
 export const ARCHIVE_PROJECTS: ProjectItem[] = [
   {
-    slug: "deriv",
+    slug: "ad-measurement",
     index: "05",
+    title: "Ad Measurement Study",
+    kicker: "CAUSAL INFERENCE // INCREMENTALITY & UPLIFT",
+    tagline: "Causal incrementality study across 6 randomized experiments (16.1M users) with LightGBM uplift scoring and DuckDB SQL verification.",
+    workflowImpact: "Separates true ad-driven conversions from organic buyers (pooled RR 1.32, 95% CI 1.18-1.48) and proves messaging the top 20% of Criteo users captures 68% of incremental conversions.",
+    category: "Data & ML",
+    tier: "archive",
+    metrics: [
+      { value: "16.1M", label: "Users (6 RCTs)", accent: "cyan" },
+      { value: "RR 1.32", label: "95% CI 1.18-1.48", accent: "gold" },
+      { value: "20% -> 68%", label: "Uplift Capture", accent: "cyan" },
+    ],
+    stack: ["Python", "DuckDB SQL", "LightGBM", "FastAPI", "pandas", "Tableau Public", "Looker Studio"],
+    links: [
+      { label: "GitHub", href: "https://github.com/VikramVarkoor/Ad-Measurement-Study" },
+      { label: "Live Scoring API", href: "https://uplift-scoring-api.onrender.com" },
+      { label: "Tableau Dashboard", href: "https://public.tableau.com/app/profile/vikram.varkoor/viz/Marketing-Incrementality-Experiments/Dashboard1" },
+      { label: "Looker Studio", href: "https://datastudio.google.com/reporting/91ee4f11-caab-4b8e-8fd7-fdde1dca2961" },
+    ],
+    archiveDossier: {
+      bottleneck: "Counting every exposed buyer as an ad win over-credits marketing spend because many converters would have bought organically without seeing an ad.",
+      systemBuilt: "Pre-registered causal pipeline across 6 randomized experiments (16.1M users) pairing DuckDB SQL + pandas KPI cross-checks, LightGBM uplift modeling, FastAPI serving, and an Olist weekly monitor.",
+      impact: "Measured pooled risk ratio 1.32 (95% CI 1.18-1.48; channel spread +6% to +87%, I2 = 99.7%), isolated 68% of Criteo lift in the top 20% deciles, and reported CUPED and Hillstrom nulls honestly.",
+      domain: "Causal Inference & Uplift Modeling",
+      scope: "6 RCTs, Meta-Analysis, Uplift API & 39 Tests",
+      deliverable: "Verified Incrementality Pipeline + FastAPI Uplift Service",
+    },
+    summary: "Randomized incrementality measurement across 6 public experiments covering 16.1 million users (including 13.98M Criteo ITT users), paired with a live FastAPI uplift scorer, Olist weekly anomaly monitor, and build-time number verifier.",
+    bullets: [
+      "Every one of the 6 experiments shows positive lift excluding zero (confirmed by independent bootstrap): Criteo display ads lift conversion +0.12 pp on a 0.19% base (+59% relative, 13.98M ITT users); pooled RR 1.32 (95% CI 1.18-1.48, leave-one-out 1.26-1.40, I2 = 99.7%).",
+      "Ranking Criteo users with a LightGBM uplift model captures 68% of incremental conversions by messaging only the top 20%, served via FastAPI (/score).",
+      "Weak and null results reported transparently: Hillstrom uplift barely beats random (25% vs. 20%), CUPED narrowed Hillstrom intervals by only 0.02%, and naive baseline beat LightGBM across 16 rolling Olist forecast weeks (MAE 228 vs. 273).",
+      "Olist monitor flags 25 unusual weeks and measures late orders (>3 days late) averaging 1.86 stars vs. 4.29 on time; KPIs cross-checked across DuckDB SQL, pandas, and Excel formulas with 39 known-answer tests and src/verify_summary.py.",
+    ],
+  },
+  {
+    slug: "deriv",
+    index: "06",
     title: "Deriv Trading Agent",
     kicker: "PRODUCTION DEPLOYED // TRADING & AI",
     tagline: "Autonomous EUR/USD paper-trading agent with 61 Jest tests, Cypress E2E, and honest backtesting.",
@@ -192,7 +229,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "churn",
-    index: "06",
+    index: "07",
     title: "Churn-CLV-DBT",
     kicker: "DATA ENGINEERING // DBT & DUCKDB",
     tagline: "Parameterised dbt + DuckDB warehouse over 1.06M invoice lines for leakage-safe churn & CLV.",
@@ -222,7 +259,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "syncrow",
-    index: "07",
+    index: "08",
     title: "Syncrow IoT R&D",
     kicker: "INTERNSHIP // HARDWARE R&D",
     tagline: "422-hour hardware validation internship designing a 17-step QA protocol across 15+ IoT device types.",
@@ -252,7 +289,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "pitch",
-    index: "08",
+    index: "09",
     title: "Pitch Angle Finder",
     kicker: "DUAL-CLOUD // AI & DEVOPS",
     tagline: "Pydantic-validated PR angle generator deployed independently on Vercel/Render and Microsoft Azure.",
@@ -284,7 +321,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "audit",
-    index: "09",
+    index: "10",
     title: "AI Audit Risk Analyzer",
     kicker: "MULTI-AGENT // AI GOVERNANCE",
     tagline: "4-agent CrewAI audit pipeline with a dedicated AI Governance Reviewer sign-off gate.",
@@ -313,7 +350,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "smartmeter",
-    index: "10",
+    index: "11",
     title: "Smart Meter Analytics",
     kicker: "DATA ENGINEERING // PYSPARK",
     tagline: "Honest PySpark vs. pandas benchmark across 100k to 10.5M synthetic IoT smart-meter rows.",
@@ -342,7 +379,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "powerquality",
-    index: "11",
+    index: "12",
     title: "Power Quality Analyzer",
     kicker: "EMBEDDED // DSP & FFT",
     tagline: "Real-time Arduino Uno + NumPy FFT harmonic distortion monitor over live serial bursts.",
@@ -371,7 +408,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "smartbin",
-    index: "12",
+    index: "13",
     title: "Smart Recycling Bin",
     kicker: "EDGE CV // TOP 5 OF 50 TEAMS",
     tagline: "97% Top-1 MobileNet waste classifier driving closed-loop stepper/servo sorting on Raspberry Pi.",
@@ -400,7 +437,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "carbon",
-    index: "13",
+    index: "14",
     title: "Carbon & CSR Odoo ERP",
     kicker: "ENTERPRISE // ODOO & POSTGRES",
     tagline: "Full-stack Odoo ERP module for multi-site CSR KPI tracking, cron alerts, and supplier audits.",
@@ -429,7 +466,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "retail",
-    index: "14",
+    index: "15",
     title: "Retail Operations Analytics",
     kicker: "ANALYTICS // SQL & TABLEAU",
     tagline: "Normalized SQLite ETL, window-function anomaly queries, and executive Tableau dashboard.",
@@ -457,7 +494,7 @@ export const ARCHIVE_PROJECTS: ProjectItem[] = [
   },
   {
     slug: "rgbled",
-    index: "15",
+    index: "16",
     title: "USB RGB Controller PCB",
     kicker: "HARDWARE // PCB DESIGN",
     tagline: "Schematic-to-Gerber triple-MOSFET PWM controller PCB exported for Altium & KiCad.",

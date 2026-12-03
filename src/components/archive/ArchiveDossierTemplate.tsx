@@ -9,6 +9,7 @@ import { useShellDrawer } from "@/components/shell/ShellDrawerContext";
 import { useRouteTransition } from "@/components/shell/RouteTransitionContext";
 import type { ProjectItem } from "@/data/projects";
 import ArchiveBackdrop from "./ArchiveBackdrop";
+import ArchiveSignalFlow from "./ArchiveSignalFlow";
 
 interface ArchiveDossierTemplateProps {
   project: ProjectItem;
@@ -16,6 +17,72 @@ interface ArchiveDossierTemplateProps {
   nextProject: ProjectItem;
   isDeepDive?: boolean;
   featuredModule?: ReactNode;
+}
+
+function CornerBrackets({ accentHoverBorder }: { accentHoverBorder: string }) {
+  const base =
+    "pointer-events-none absolute z-20 h-[7px] w-[7px] border-white/25 transition-all duration-200";
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-corner-bracket="true"
+        className={`${base} top-0 left-0 border-t border-l [@media(hover:hover)]:group-hover:-translate-x-[3px] [@media(hover:hover)]:group-hover:-translate-y-[3px] ${accentHoverBorder}`}
+      />
+      <span
+        aria-hidden="true"
+        data-corner-bracket="true"
+        className={`${base} top-0 right-0 border-t border-r [@media(hover:hover)]:group-hover:translate-x-[3px] [@media(hover:hover)]:group-hover:-translate-y-[3px] ${accentHoverBorder}`}
+      />
+      <span
+        aria-hidden="true"
+        data-corner-bracket="true"
+        className={`${base} bottom-0 left-0 border-b border-l [@media(hover:hover)]:group-hover:-translate-x-[3px] [@media(hover:hover)]:group-hover:translate-y-[3px] ${accentHoverBorder}`}
+      />
+      <span
+        aria-hidden="true"
+        data-corner-bracket="true"
+        className={`${base} bottom-0 right-0 border-b border-r [@media(hover:hover)]:group-hover:translate-x-[3px] [@media(hover:hover)]:group-hover:translate-y-[3px] ${accentHoverBorder}`}
+      />
+    </>
+  );
+}
+
+function BoxSurfaceOverlay({
+  rgb,
+  accentBgClass,
+  drawEdge = false,
+}: {
+  rgb: string;
+  accentBgClass: string;
+  drawEdge?: boolean;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      {/* Interior cursor-tracked specular sheen (desktop fine pointer only via hover) */}
+      <div
+        data-box-sheen="true"
+        className="absolute inset-0 opacity-0 transition-opacity duration-300 [@media(hover:hover)]:group-hover:opacity-100"
+        style={{
+          backgroundImage: `radial-gradient(320px circle at var(--bx, 50%) var(--by, 0%), rgba(${rgb}, 0.115), rgba(${rgb}, 0.03) 42%, transparent 72%)`,
+        }}
+      />
+      {/* Base top hairline ignition / optional CAD laser edge draw */}
+      {drawEdge && (
+        <span
+          data-anim="laser-edge"
+          className="absolute top-0 left-0 right-0 h-px origin-left bg-white/[0.18]"
+        />
+      )}
+      <span
+        data-card-sweep="true"
+        className={`absolute top-0 left-0 right-0 h-[1.5px] origin-left scale-x-0 transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-x-100 ${accentBgClass}`}
+      />
+    </div>
+  );
 }
 
 export default function ArchiveDossierTemplate({
@@ -33,18 +100,23 @@ export default function ArchiveDossierTemplate({
   const workflowRef = useRef<HTMLElement>(null);
   const featuredRef = useRef<HTMLElement>(null);
   const breakdownRef = useRef<HTMLElement>(null);
+  const isDesktopFineRef = useRef(false);
 
   const isHardware = project.category === "Hardware & FPGA";
   const accent: "gold" | "cyan" = isHardware ? "gold" : "cyan";
   const accentHex = isHardware ? "#E5B869" : "#38BDF8";
+  const accentRgb = isHardware ? "229, 184, 105" : "56, 189, 248";
   const accentTextClass = isHardware ? "text-[#E5B869]" : "text-[#38BDF8]";
   const accentBgClass = isHardware ? "bg-[#E5B869]" : "bg-[#38BDF8]";
   const accentPillClass = isHardware
     ? "border-[#E5B869]/30 bg-[#E5B869]/[0.08] text-[#E5B869]"
     : "border-[#38BDF8]/30 bg-[#38BDF8]/[0.08] text-[#38BDF8]";
+  const bracketHoverClass = isHardware
+    ? "[@media(hover:hover)]:group-hover:border-[#E5B869]/80"
+    : "[@media(hover:hover)]:group-hover:border-[#38BDF8]/80";
   const chipHoverClass = isHardware
-    ? "[@media(hover:hover)]:hover:border-[#E5B869]/45 [@media(hover:hover)]:hover:text-[#E5B869]"
-    : "[@media(hover:hover)]:hover:border-[#38BDF8]/45 [@media(hover:hover)]:hover:text-[#38BDF8]";
+    ? "[@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:border-[#E5B869]/55 [@media(hover:hover)]:hover:text-[#E5B869]"
+    : "[@media(hover:hover)]:hover:-translate-y-[1px] [@media(hover:hover)]:hover:border-[#38BDF8]/55 [@media(hover:hover)]:hover:text-[#38BDF8]";
 
   const prevAccent: "gold" | "cyan" =
     prevProject.category === "Hardware & FPGA" ? "gold" : "cyan";
@@ -58,6 +130,13 @@ export default function ArchiveDossierTemplate({
     domain: project.category,
     scope: project.kicker,
     deliverable: project.workflowImpact,
+  };
+
+  const handleBoxPointerMove = (e: MouseEvent<HTMLElement>) => {
+    if (!isDesktopFineRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--bx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--by", `${e.clientY - rect.top}px`);
   };
 
   // Top 2px reading progress hairline scaled via GPU transform
@@ -94,19 +173,29 @@ export default function ArchiveDossierTemplate({
     };
   }, [project.slug]);
 
-  // Anchor AI header choreography + one-shot viewport reveals (zero ScrollTrigger pins)
+  // Anchor AI blur-to-sharp mount + CAD staggered directional reveals (zero ScrollTrigger pins)
   useEffect(() => {
     const rootEl = rootRef.current;
     if (!rootEl) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const desktopFineQuery = window.matchMedia(
+      "(min-width: 768px) and (pointer: fine)"
+    );
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    isDesktopFineRef.current =
+      desktopFineQuery.matches && !reducedMotionQuery.matches;
+
+    if (reducedMotionQuery.matches) {
       return;
     }
 
     const observers: IntersectionObserver[] = [];
 
     const ctx = gsap.context(() => {
-      // 1. Mount header entrance with Anchor AI blur-to-sharp snap
+      // 1. Mount Header Choreography
       gsap.fromTo(
         '[data-anim="utility-rail"]',
         { opacity: 0, y: -8, willChange: "transform, opacity" },
@@ -182,15 +271,21 @@ export default function ArchiveDossierTemplate({
       if (telemetryCells.length > 0) {
         gsap.fromTo(
           telemetryCells,
-          { opacity: 0, y: 12, willChange: "transform, opacity" },
+          {
+            opacity: 0,
+            y: 14,
+            clipPath: "inset(0% 0% 18% 0%)",
+            willChange: "transform, opacity, clip-path",
+          },
           {
             opacity: 1,
             y: 0,
-            duration: 0.42,
-            stagger: 0.06,
-            delay: 0.16,
-            ease: "power3.out",
-            clearProps: "willChange,transform",
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: 0.48,
+            stagger: 0.07,
+            delay: 0.15,
+            ease: "expo.out",
+            clearProps: "willChange,transform,clipPath",
           }
         );
       }
@@ -219,56 +314,94 @@ export default function ArchiveDossierTemplate({
               animateIn(false);
             }
           },
-          { threshold: 0.08 }
+          { threshold: 0.06 }
         );
         observer.observe(sectionEl);
         observers.push(observer);
       };
 
-      // 2. Workflow 3-col cards blueprint stagger
+      // 2. Workflow 3-Col CAD Box Reveals + Corner Brackets + Laser Edges
       observeSectionOnce(
         workflowRef.current,
         () => {
-          const cards = workflowRef.current?.querySelectorAll(
-            '[data-anim="workflow-card"]'
-          );
-          if (cards && cards.length > 0) {
+          const scope = workflowRef.current;
+          if (!scope) return;
+          const cards = scope.querySelectorAll('[data-anim="workflow-card"]');
+          const edges = scope.querySelectorAll('[data-anim="laser-edge"]');
+          const brackets = scope.querySelectorAll('[data-corner-bracket="true"]');
+          if (cards.length > 0) {
             gsap.set(cards, {
               opacity: 0,
-              y: 22,
-              scale: 0.985,
+              y: 26,
+              clipPath: "inset(0% 0% 18% 0%)",
+              willChange: "transform, opacity, clip-path",
+            });
+          }
+          if (edges.length > 0) {
+            gsap.set(edges, { scaleX: 0, willChange: "transform" });
+          }
+          if (brackets.length > 0) {
+            gsap.set(brackets, {
+              opacity: 0,
+              scale: 0.65,
               willChange: "transform, opacity",
             });
           }
         },
         (immediate) => {
-          const cards = workflowRef.current?.querySelectorAll(
-            '[data-anim="workflow-card"]'
-          );
-          if (cards && cards.length > 0) {
+          const scope = workflowRef.current;
+          if (!scope) return;
+          const baseDelay = immediate ? 0.18 : 0;
+          const cards = scope.querySelectorAll('[data-anim="workflow-card"]');
+          const edges = scope.querySelectorAll('[data-anim="laser-edge"]');
+          const brackets = scope.querySelectorAll('[data-corner-bracket="true"]');
+
+          if (cards.length > 0) {
             gsap.to(cards, {
               opacity: 1,
               y: 0,
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 0.55,
+              stagger: 0.11,
+              delay: baseDelay,
+              ease: "expo.out",
+              clearProps: "willChange,transform,clipPath",
+            });
+          }
+          if (edges.length > 0) {
+            gsap.to(edges, {
+              scaleX: 1,
+              duration: 0.6,
+              stagger: 0.11,
+              delay: baseDelay + 0.08,
+              ease: "expo.out",
+              clearProps: "willChange,transform",
+            });
+          }
+          if (brackets.length > 0) {
+            gsap.to(brackets, {
+              opacity: 1,
               scale: 1,
-              duration: 0.52,
-              stagger: 0.09,
-              delay: immediate ? 0.2 : 0,
-              ease: "power3.out",
+              duration: 0.36,
+              stagger: 0.025,
+              delay: baseDelay + 0.14,
+              ease: "power2.out",
               clearProps: "willChange,transform",
             });
           }
         }
       );
 
-      // 3. Optional Tier 1.5 Featured Module slot reveal
+      // 3. Optional Tier 1.5 Featured Module Slot
       observeSectionOnce(
         featuredRef.current,
         () => {
           if (featuredRef.current) {
             gsap.set(featuredRef.current, {
               opacity: 0,
-              y: 16,
-              willChange: "transform, opacity",
+              y: 22,
+              clipPath: "inset(0% 0% 14% 0%)",
+              willChange: "transform, opacity, clip-path",
             });
           }
         },
@@ -277,27 +410,58 @@ export default function ArchiveDossierTemplate({
             gsap.to(featuredRef.current, {
               opacity: 1,
               y: 0,
-              duration: 0.5,
-              delay: immediate ? 0.24 : 0,
-              ease: "power3.out",
-              clearProps: "willChange,transform",
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 0.55,
+              delay: immediate ? 0.22 : 0,
+              ease: "expo.out",
+              clearProps: "willChange,transform,clipPath",
             });
           }
         }
       );
 
-      // 4. Engineering Breakdown receipts, vertical tick bars, poster clip, & spec chassis
+      // 4. 04 Engineering Breakdown & 05 Technical Spec CAD Entrances
       observeSectionOnce(
         breakdownRef.current,
         () => {
           const scope = breakdownRef.current;
           if (!scope) return;
+          const breakdownBox = scope.querySelector('[data-anim="breakdown-chassis"]');
+          const specBox = scope.querySelector('[data-anim="spec-chassis"]');
+          const edges = scope.querySelectorAll('[data-anim="laser-edge"]');
+          const brackets = scope.querySelectorAll('[data-corner-bracket="true"]');
           const poster = scope.querySelector('[data-anim="poster-frame"]');
           const receipts = scope.querySelectorAll('[data-anim="receipt-item"]');
           const bars = scope.querySelectorAll('[data-anim="receipt-bar"]');
-          const spec = scope.querySelector('[data-anim="spec-chassis"]');
+          const signalWrap = scope.querySelector('[data-anim="signal-flow-wrap"]');
           const chips = scope.querySelectorAll('[data-anim="stack-chip"]');
 
+          if (breakdownBox) {
+            gsap.set(breakdownBox, {
+              opacity: 0,
+              y: 26,
+              clipPath: "inset(0% 0% 14% 0%)",
+              willChange: "transform, opacity, clip-path",
+            });
+          }
+          if (specBox) {
+            gsap.set(specBox, {
+              opacity: 0,
+              y: 26,
+              clipPath: "inset(0% 0% 14% 0%)",
+              willChange: "transform, opacity, clip-path",
+            });
+          }
+          if (edges.length > 0) {
+            gsap.set(edges, { scaleX: 0, willChange: "transform" });
+          }
+          if (brackets.length > 0) {
+            gsap.set(brackets, {
+              opacity: 0,
+              scale: 0.65,
+              willChange: "transform, opacity",
+            });
+          }
           if (poster) {
             gsap.set(poster, {
               clipPath: "inset(0% 0% 100% 0%)",
@@ -312,15 +476,12 @@ export default function ArchiveDossierTemplate({
             });
           }
           if (bars.length > 0) {
-            gsap.set(bars, {
-              scaleY: 0,
-              willChange: "transform",
-            });
+            gsap.set(bars, { scaleY: 0, willChange: "transform" });
           }
-          if (spec) {
-            gsap.set(spec, {
+          if (signalWrap) {
+            gsap.set(signalWrap, {
               opacity: 0,
-              x: 16,
+              y: 14,
               willChange: "transform, opacity",
             });
           }
@@ -335,18 +496,65 @@ export default function ArchiveDossierTemplate({
         (immediate) => {
           const scope = breakdownRef.current;
           if (!scope) return;
-          const baseDelay = immediate ? 0.26 : 0;
+          const baseDelay = immediate ? 0.28 : 0;
+          const breakdownBox = scope.querySelector('[data-anim="breakdown-chassis"]');
+          const specBox = scope.querySelector('[data-anim="spec-chassis"]');
+          const edges = scope.querySelectorAll('[data-anim="laser-edge"]');
+          const brackets = scope.querySelectorAll('[data-corner-bracket="true"]');
           const poster = scope.querySelector('[data-anim="poster-frame"]');
           const receipts = scope.querySelectorAll('[data-anim="receipt-item"]');
           const bars = scope.querySelectorAll('[data-anim="receipt-bar"]');
-          const spec = scope.querySelector('[data-anim="spec-chassis"]');
+          const signalWrap = scope.querySelector('[data-anim="signal-flow-wrap"]');
           const chips = scope.querySelectorAll('[data-anim="stack-chip"]');
 
+          if (breakdownBox) {
+            gsap.to(breakdownBox, {
+              opacity: 1,
+              y: 0,
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 0.55,
+              delay: baseDelay,
+              ease: "expo.out",
+              clearProps: "willChange,transform,clipPath",
+            });
+          }
+          if (specBox) {
+            gsap.to(specBox, {
+              opacity: 1,
+              y: 0,
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 0.55,
+              delay: baseDelay + 0.11,
+              ease: "expo.out",
+              clearProps: "willChange,transform,clipPath",
+            });
+          }
+          if (edges.length > 0) {
+            gsap.to(edges, {
+              scaleX: 1,
+              duration: 0.6,
+              stagger: 0.11,
+              delay: baseDelay + 0.08,
+              ease: "expo.out",
+              clearProps: "willChange,transform",
+            });
+          }
+          if (brackets.length > 0) {
+            gsap.to(brackets, {
+              opacity: 1,
+              scale: 1,
+              duration: 0.36,
+              stagger: 0.025,
+              delay: baseDelay + 0.16,
+              ease: "power2.out",
+              clearProps: "willChange,transform",
+            });
+          }
           if (poster) {
             gsap.to(poster, {
               clipPath: "inset(0% 0% 0% 0%)",
               duration: 0.65,
-              delay: baseDelay,
+              delay: baseDelay + 0.08,
               ease: "expo.out",
               clearProps: "willChange,clipPath",
             });
@@ -357,7 +565,7 @@ export default function ArchiveDossierTemplate({
               x: 0,
               duration: 0.42,
               stagger: 0.07,
-              delay: baseDelay + 0.04,
+              delay: baseDelay + 0.1,
               ease: "power3.out",
               clearProps: "willChange,transform",
             });
@@ -367,17 +575,17 @@ export default function ArchiveDossierTemplate({
               scaleY: 1,
               duration: 0.4,
               stagger: 0.07,
-              delay: baseDelay + 0.06,
+              delay: baseDelay + 0.12,
               ease: "power3.out",
               clearProps: "willChange,transform",
             });
           }
-          if (spec) {
-            gsap.to(spec, {
+          if (signalWrap) {
+            gsap.to(signalWrap, {
               opacity: 1,
-              x: 0,
-              duration: 0.5,
-              delay: baseDelay + 0.05,
+              y: 0,
+              duration: 0.48,
+              delay: baseDelay + 0.18,
               ease: "power3.out",
               clearProps: "willChange,transform",
             });
@@ -388,7 +596,7 @@ export default function ArchiveDossierTemplate({
               y: 0,
               duration: 0.35,
               stagger: 0.035,
-              delay: baseDelay + 0.14,
+              delay: baseDelay + 0.2,
               ease: "power3.out",
               clearProps: "willChange,transform",
             });
@@ -421,6 +629,27 @@ export default function ArchiveDossierTemplate({
       ref={rootRef}
       className="relative min-h-screen w-full text-[#F4F5F7] pt-24 pb-20 sm:pt-28 sm:pb-24 px-4 sm:px-8"
     >
+      <style>{`
+        @keyframes archive-connector-pulse {
+          0%, 100% {
+            opacity: 0.45;
+            transform: translateX(-1px);
+          }
+          50% {
+            opacity: 1;
+            transform: translateX(2px);
+          }
+        }
+        .archive-connector-glyph {
+          animation: archive-connector-pulse 1.8s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .archive-connector-glyph {
+            animation: none;
+          }
+        }
+      `}</style>
+
       <ArchiveBackdrop accent={accent} index={project.index} />
 
       {/* Top 2px Domain-Tinted Reading Progress Hairline */}
@@ -440,7 +669,7 @@ export default function ArchiveDossierTemplate({
         />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1160px] space-y-10 sm:space-y-12">
+      <div className="relative z-10 mx-auto max-w-[1160px] space-y-9 sm:space-y-11">
         {/* 1. Top Utility Rail */}
         <div
           data-anim="utility-rail"
@@ -545,13 +774,19 @@ export default function ArchiveDossierTemplate({
                   <div
                     key={metric.label}
                     data-anim="telemetry-cell"
-                    className="flex flex-col justify-between gap-1.5 bg-[#0C0E13]/95 px-4 py-3.5 sm:px-5 sm:py-4"
+                    onMouseMove={handleBoxPointerMove}
+                    className="group relative flex flex-col justify-between gap-1.5 bg-[#0C0E13]/95 px-4 py-3.5 sm:px-5 sm:py-4 transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:bg-[#10131A]"
                   >
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
+                    <BoxSurfaceOverlay
+                      rgb={accentRgb}
+                      accentBgClass={accentBgClass}
+                    />
+                    <CornerBrackets accentHoverBorder={bracketHoverClass} />
+                    <span className="relative z-10 font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
                       {metric.label}
                     </span>
                     <span
-                      className={`font-mono text-base sm:text-lg font-medium tabular-nums ${
+                      className={`relative z-10 font-mono text-base sm:text-lg font-medium tabular-nums ${
                         idx === 0 ? accentTextClass : "text-[#F4F5F7]"
                       }`}
                     >
@@ -564,65 +799,96 @@ export default function ArchiveDossierTemplate({
           )}
         </header>
 
-        {/* 3. Workflow-First 3-Column SpecularGrid Rail */}
-        <section ref={workflowRef} aria-label="Workflow narrative">
+        {/* 3. Workflow-First 3-Column SpecularGrid Rail + Directional Signal Connectors */}
+        <section ref={workflowRef} aria-label="Workflow narrative" className="relative">
+          {/* Desktop directional pipeline connectors sitting cleanly across seams 01->02 and 02->03 */}
+          <div
+            aria-hidden="true"
+            data-workflow-connector="true"
+            className="pointer-events-none absolute top-1/2 left-1/3 z-20 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-white/[0.14] bg-[#060709] px-1.5 py-1 md:flex"
+          >
+            <span
+              className={`archive-connector-glyph font-mono text-[10px] leading-none tracking-[-0.1em] ${accentTextClass}`}
+            >
+              &gt;&gt;
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            data-workflow-connector="true"
+            className="pointer-events-none absolute top-1/2 left-2/3 z-20 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-white/[0.14] bg-[#060709] px-1.5 py-1 md:flex"
+          >
+            <span
+              style={{ animationDelay: "0.45s" }}
+              className={`archive-connector-glyph font-mono text-[10px] leading-none tracking-[-0.1em] ${accentTextClass}`}
+            >
+              &gt;&gt;
+            </span>
+          </div>
+
           <SpecularGrid
             accent={accent}
             className="grid grid-cols-1 md:grid-cols-3"
           >
             <div
               data-anim="workflow-card"
-              className="group relative flex flex-col gap-2.5 overflow-hidden bg-[#0C0E13] p-5 sm:p-6 transition-colors duration-300 [@media(hover:hover)]:hover:bg-[#10131A]"
+              onMouseMove={handleBoxPointerMove}
+              className="group relative flex flex-col gap-2.5 bg-[#0C0E13] p-5 sm:p-6 transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:bg-[#10131A]"
             >
-              <span
-                aria-hidden="true"
-                data-card-sweep="true"
-                className={`pointer-events-none absolute top-0 left-0 right-0 h-[1px] origin-left scale-x-0 transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-x-100 ${accentBgClass}`}
+              <BoxSurfaceOverlay
+                rgb={accentRgb}
+                accentBgClass={accentBgClass}
+                drawEdge
               />
+              <CornerBrackets accentHoverBorder={bracketHoverClass} />
               <span
-                className={`font-mono text-[10px] uppercase tracking-[0.18em] opacity-85 transition-opacity duration-300 [@media(hover:hover)]:group-hover:opacity-100 ${accentTextClass}`}
+                className={`relative z-10 font-mono text-[10px] uppercase tracking-[0.18em] opacity-85 transition-opacity duration-200 [@media(hover:hover)]:group-hover:opacity-100 ${accentTextClass}`}
               >
                 01 // WORKFLOW BOTTLENECK
               </span>
-              <p className="font-sans text-[15px] leading-[1.6] text-[#F4F5F7]/90">
+              <p className="relative z-10 font-sans text-[15px] leading-[1.6] text-[#F4F5F7]/90">
                 {dossier.bottleneck}
               </p>
             </div>
 
             <div
               data-anim="workflow-card"
-              className="group relative flex flex-col gap-2.5 overflow-hidden bg-[#0C0E13] p-5 sm:p-6 transition-colors duration-300 [@media(hover:hover)]:hover:bg-[#10131A]"
+              onMouseMove={handleBoxPointerMove}
+              className="group relative flex flex-col gap-2.5 bg-[#0C0E13] p-5 sm:p-6 transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:bg-[#10131A]"
             >
-              <span
-                aria-hidden="true"
-                data-card-sweep="true"
-                className={`pointer-events-none absolute top-0 left-0 right-0 h-[1px] origin-left scale-x-0 transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-x-100 ${accentBgClass}`}
+              <BoxSurfaceOverlay
+                rgb={accentRgb}
+                accentBgClass={accentBgClass}
+                drawEdge
               />
+              <CornerBrackets accentHoverBorder={bracketHoverClass} />
               <span
-                className={`font-mono text-[10px] uppercase tracking-[0.18em] opacity-85 transition-opacity duration-300 [@media(hover:hover)]:group-hover:opacity-100 ${accentTextClass}`}
+                className={`relative z-10 font-mono text-[10px] uppercase tracking-[0.18em] opacity-85 transition-opacity duration-200 [@media(hover:hover)]:group-hover:opacity-100 ${accentTextClass}`}
               >
                 02 // SYSTEM BUILT
               </span>
-              <p className="font-sans text-[15px] leading-[1.6] text-[#F4F5F7]/90">
+              <p className="relative z-10 font-sans text-[15px] leading-[1.6] text-[#F4F5F7]/90">
                 {dossier.systemBuilt}
               </p>
             </div>
 
             <div
               data-anim="workflow-card"
-              className="group relative flex flex-col gap-2.5 overflow-hidden bg-[#0C0E13] p-5 sm:p-6 transition-colors duration-300 [@media(hover:hover)]:hover:bg-[#10131A]"
+              onMouseMove={handleBoxPointerMove}
+              className="group relative flex flex-col gap-2.5 bg-[#0C0E13] p-5 sm:p-6 transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:bg-[#10131A]"
             >
-              <span
-                aria-hidden="true"
-                data-card-sweep="true"
-                className={`pointer-events-none absolute top-0 left-0 right-0 h-[1px] origin-left scale-x-0 transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-x-100 ${accentBgClass}`}
+              <BoxSurfaceOverlay
+                rgb={accentRgb}
+                accentBgClass={accentBgClass}
+                drawEdge
               />
+              <CornerBrackets accentHoverBorder={bracketHoverClass} />
               <span
-                className={`font-mono text-[10px] uppercase tracking-[0.18em] opacity-85 transition-opacity duration-300 [@media(hover:hover)]:group-hover:opacity-100 ${accentTextClass}`}
+                className={`relative z-10 font-mono text-[10px] uppercase tracking-[0.18em] opacity-85 transition-opacity duration-200 [@media(hover:hover)]:group-hover:opacity-100 ${accentTextClass}`}
               >
                 03 // BUSINESS IMPACT
               </span>
-              <p className="font-sans text-[15px] leading-[1.6] text-[#F4F5F7]/90">
+              <p className="relative z-10 font-sans text-[15px] leading-[1.6] text-[#F4F5F7]/90">
                 {dossier.impact}
               </p>
             </div>
@@ -637,143 +903,130 @@ export default function ArchiveDossierTemplate({
             data-featured-module-slot="true"
             className="relative border border-white/[0.08] border-t-white/[0.18] bg-[#0C0E13] p-5 sm:p-7"
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-2 -left-1.5 font-mono text-[10px] leading-none text-white/30"
-            >
-              +
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-2 -right-1.5 font-mono text-[10px] leading-none text-white/30"
-            >
-              +
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-2 -left-1.5 font-mono text-[10px] leading-none text-white/30"
-            >
-              +
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-2 -right-1.5 font-mono text-[10px] leading-none text-white/30"
-            >
-              +
-            </span>
+            <CornerBrackets accentHoverBorder={bracketHoverClass} />
             {featuredModule}
           </section>
         )}
 
-        {/* 5. Engineering Breakdown & Technical Spec Box */}
+        {/* 5. Engineering Breakdown & Compact Technical Spec Box */}
         <section
           ref={breakdownRef}
           aria-label="Engineering breakdown and technical specifications"
           className="grid grid-cols-1 lg:grid-cols-12 border border-white/[0.08] border-t-white/[0.18] bg-white/[0.08] gap-px"
         >
-          {/* Left 65% Editorial Breakdown */}
-          <div className="lg:col-span-8 bg-[#0C0E13]/95 p-6 sm:p-8 space-y-6">
-            {project.poster && (
-              <div
-                data-anim="poster-frame"
-                className="group relative border border-white/[0.08] bg-[#060709] p-2"
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-2 -left-1.5 font-mono text-[10px] leading-none text-white/30"
-                >
-                  +
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-2 -right-1.5 font-mono text-[10px] leading-none text-white/30"
-                >
-                  +
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-2 -left-1.5 font-mono text-[10px] leading-none text-white/30"
-                >
-                  +
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-2 -right-1.5 font-mono text-[10px] leading-none text-white/30"
-                >
-                  +
-                </span>
-                <div className="overflow-hidden">
-                  <img
-                    src={project.poster}
-                    alt={`${project.title} engineering visual`}
-                    loading="lazy"
-                    className="block h-auto w-full object-cover transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-[1.02]"
-                  />
-                </div>
-              </div>
-            )}
+          {/* Left 65% Editorial Breakdown + Live System Topology */}
+          <div
+            data-anim="breakdown-chassis"
+            onMouseMove={handleBoxPointerMove}
+            className="group relative lg:col-span-8 flex flex-col justify-between gap-6 bg-[#0C0E13]/95 p-5 sm:p-7 transition-colors duration-200 [@media(hover:hover)]:hover:bg-[#0F1219]"
+          >
+            <BoxSurfaceOverlay
+              rgb={accentRgb}
+              accentBgClass={accentBgClass}
+              drawEdge
+            />
+            <CornerBrackets accentHoverBorder={bracketHoverClass} />
 
-            <div className="space-y-3">
-              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E]">
-                04 // ENGINEERING BREAKDOWN
-              </span>
-              <p className="font-sans text-[15px] sm:text-[16px] leading-[1.65] text-[#F4F5F7]">
-                {project.summary}
-              </p>
+            <div className="relative z-10 space-y-6">
+              {project.poster && (
+                <div
+                  data-anim="poster-frame"
+                  className="group/poster relative border border-white/[0.08] bg-[#060709] p-2"
+                >
+                  <CornerBrackets accentHoverBorder={bracketHoverClass} />
+                  <div className="overflow-hidden">
+                    <img
+                      src={project.poster}
+                      alt={`${project.title} engineering visual`}
+                      loading="lazy"
+                      className="block h-auto w-full object-cover transition-transform duration-500 [@media(hover:hover)]:group-hover/poster:scale-[1.02]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E]">
+                  04 // ENGINEERING BREAKDOWN
+                </span>
+                <p className="font-sans text-[15px] sm:text-[16px] leading-[1.65] text-[#F4F5F7]">
+                  {project.summary}
+                </p>
+              </div>
+
+              <div className="border-t border-white/[0.08] pt-5 space-y-3.5">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E]">
+                  SYSTEM RECEIPTS
+                </span>
+                <ul className="space-y-3.5">
+                  {project.bullets.map((bullet, idx) => (
+                    <li
+                      key={idx}
+                      data-anim="receipt-item"
+                      className="flex items-stretch gap-3.5 font-sans text-[15px] leading-[1.6] text-[#8A909E]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        data-anim="receipt-bar"
+                        className={`my-1 w-[2px] shrink-0 origin-top opacity-80 ${accentBgClass}`}
+                      />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            <div className="border-t border-white/[0.08] pt-5 space-y-3.5">
-              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E]">
-                SYSTEM RECEIPTS
-              </span>
-              <ul className="space-y-3.5">
-                {project.bullets.map((bullet, idx) => (
-                  <li
-                    key={idx}
-                    data-anim="receipt-item"
-                    className="flex items-stretch gap-3.5 font-sans text-[15px] leading-[1.6] text-[#8A909E]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      data-anim="receipt-bar"
-                      className={`my-1 w-[2px] shrink-0 origin-top opacity-80 ${accentBgClass}`}
-                    />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
+            <div data-anim="signal-flow-wrap" className="relative z-10 pt-1">
+              <ArchiveSignalFlow
+                accent={accent}
+                domain={dossier.domain}
+                stack={project.stack}
+                deliverable={dossier.deliverable}
+                index={project.index}
+              />
             </div>
           </div>
 
-          {/* Right 35% Technical Spec Box */}
+          {/* Right 35% Compact Technical Spec Box */}
           <aside
             data-anim="spec-chassis"
-            className="lg:col-span-4 flex flex-col justify-between gap-6 bg-[#0C0E13]/95 p-6 sm:p-8"
+            onMouseMove={handleBoxPointerMove}
+            className="group relative lg:col-span-4 flex flex-col justify-between gap-5 bg-[#0C0E13]/95 p-5 sm:p-6 transition-colors duration-200 [@media(hover:hover)]:hover:bg-[#0F1219]"
           >
-            <div className="space-y-5">
-              <div className="border-b border-white/[0.08] pb-3">
+            <BoxSurfaceOverlay
+              rgb={accentRgb}
+              accentBgClass={accentBgClass}
+              drawEdge
+            />
+            <CornerBrackets accentHoverBorder={bracketHoverClass} />
+
+            <div className="relative z-10 space-y-4">
+              <div className="border-b border-white/[0.08] pb-2.5">
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E]">
                   05 // TECHNICAL SPEC
                 </span>
               </div>
 
-              <dl className="space-y-4">
-                <div className="border-b border-white/[0.06] pb-3.5 space-y-1">
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
-                    DOMAIN
-                  </dt>
-                  <dd className="font-mono text-xs text-[#F4F5F7]">
-                    {dossier.domain}
-                  </dd>
-                </div>
+              <dl className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3.5 border-b border-white/[0.06] pb-3.5">
+                  <div className="min-w-0 space-y-1">
+                    <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
+                      DOMAIN
+                    </dt>
+                    <dd className="font-mono text-xs leading-[1.45] text-[#F4F5F7]">
+                      {dossier.domain}
+                    </dd>
+                  </div>
 
-                <div className="border-b border-white/[0.06] pb-3.5 space-y-1">
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
-                    SCOPE
-                  </dt>
-                  <dd className="font-mono text-xs text-[#F4F5F7]">
-                    {dossier.scope}
-                  </dd>
+                  <div className="min-w-0 space-y-1">
+                    <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
+                      SCOPE
+                    </dt>
+                    <dd className="font-mono text-xs leading-[1.45] text-[#F4F5F7]">
+                      {dossier.scope}
+                    </dd>
+                  </div>
                 </div>
 
                 <div className="border-b border-white/[0.06] pb-3.5 space-y-1">
@@ -794,7 +1047,7 @@ export default function ArchiveDossierTemplate({
                       <span
                         key={tech}
                         data-anim="stack-chip"
-                        className={`border border-white/[0.08] bg-[#060709] px-2.5 py-1 font-mono text-[11px] text-[#F4F5F7]/90 transition-colors duration-200 ${chipHoverClass}`}
+                        className={`border border-white/[0.08] bg-[#060709] px-2.5 py-1 font-mono text-[11px] text-[#F4F5F7]/90 transition-all duration-200 ${chipHoverClass}`}
                       >
                         {tech}
                       </span>
@@ -805,7 +1058,7 @@ export default function ArchiveDossierTemplate({
             </div>
 
             {project.links.length > 0 && (
-              <div className="border-t border-white/[0.08] pt-5 space-y-2">
+              <div className="relative z-10 border-t border-white/[0.08] pt-4 space-y-2">
                 <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A909E]">
                   LINKS
                 </span>
@@ -836,6 +1089,7 @@ export default function ArchiveDossierTemplate({
           <div className="grid grid-cols-1 sm:grid-cols-2 border border-white/[0.08] bg-white/[0.08] gap-px">
             <Link
               href={`/projects/${prevProject.slug}`}
+              onMouseMove={handleBoxPointerMove}
               onClick={(e) =>
                 handleWipeNav(
                   e,
@@ -844,19 +1098,28 @@ export default function ArchiveDossierTemplate({
                   prevAccent
                 )
               }
-              className="group flex min-h-[76px] flex-col justify-between bg-[#0C0E13]/95 p-5 transition-colors hover:bg-[#11141B]"
+              className="group relative flex min-h-[76px] flex-col justify-between bg-[#0C0E13]/95 p-5 transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:bg-[#11141B]"
             >
-              <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E] tabular-nums transition-colors group-hover:text-[#F4F5F7]">
-                <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+              <BoxSurfaceOverlay
+                rgb={accentRgb}
+                accentBgClass={accentBgClass}
+              />
+              <CornerBrackets accentHoverBorder={bracketHoverClass} />
+              <span className="relative z-10 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E] tabular-nums transition-colors group-hover:text-[#F4F5F7]">
+                <ArrowLeft
+                  className="h-3 w-3 transition-transform duration-200 [@media(hover:hover)]:group-hover:-translate-x-1.5"
+                  aria-hidden="true"
+                />
                 <span>PREV BUILD // {prevProject.index}</span>
               </span>
-              <span className="mt-2 font-sans text-base font-medium tracking-[-0.02em] text-[#F4F5F7]">
+              <span className="relative z-10 mt-2 font-sans text-base font-medium tracking-[-0.02em] text-[#F4F5F7]">
                 {prevProject.title}
               </span>
             </Link>
 
             <Link
               href={`/projects/${nextProject.slug}`}
+              onMouseMove={handleBoxPointerMove}
               onClick={(e) =>
                 handleWipeNav(
                   e,
@@ -865,13 +1128,21 @@ export default function ArchiveDossierTemplate({
                   nextAccent
                 )
               }
-              className="group flex min-h-[76px] flex-col justify-between bg-[#0C0E13]/95 p-5 text-left sm:items-end sm:text-right transition-colors hover:bg-[#11141B]"
+              className="group relative flex min-h-[76px] flex-col justify-between bg-[#0C0E13]/95 p-5 text-left sm:items-end sm:text-right transition-all duration-200 [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:bg-[#11141B]"
             >
-              <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E] tabular-nums transition-colors group-hover:text-[#F4F5F7]">
+              <BoxSurfaceOverlay
+                rgb={accentRgb}
+                accentBgClass={accentBgClass}
+              />
+              <CornerBrackets accentHoverBorder={bracketHoverClass} />
+              <span className="relative z-10 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8A909E] tabular-nums transition-colors group-hover:text-[#F4F5F7]">
                 <span>NEXT BUILD // {nextProject.index}</span>
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                <ArrowRight
+                  className="h-3 w-3 transition-transform duration-200 [@media(hover:hover)]:group-hover:translate-x-1.5"
+                  aria-hidden="true"
+                />
               </span>
-              <span className="mt-2 font-sans text-base font-medium tracking-[-0.02em] text-[#F4F5F7]">
+              <span className="relative z-10 mt-2 font-sans text-base font-medium tracking-[-0.02em] text-[#F4F5F7]">
                 {nextProject.title}
               </span>
             </Link>

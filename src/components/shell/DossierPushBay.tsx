@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
-import { cancelActiveAutoScroll } from "@/lib/scrollStore";
 import { useShellDrawer } from "./ShellDrawerContext";
 import { useRouteTransition } from "./RouteTransitionContext";
 import { SPOTLIGHT_NAV_META, type SpotlightNavMeta } from "@/data/spotlightNavMeta";
@@ -42,7 +41,6 @@ export default function DossierPushBay() {
   };
 
   const handleArchiveClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    cancelActiveAutoScroll();
     if (pathname === "/") {
       e.preventDefault();
       closeAll();

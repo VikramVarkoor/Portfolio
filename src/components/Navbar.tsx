@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Menu, Sparkles, X } from "lucide-react";
-import { cancelActiveAutoScroll } from "@/lib/scrollStore";
 import { useShellDrawer } from "@/components/shell/ShellDrawerContext";
 
 interface NavbarProps {
@@ -30,10 +29,6 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
       >
         <a
           href="#hero"
-          onClick={() => {
-            cancelActiveAutoScroll();
-            closeAll();
-          }}
           className="font-mono-tech text-xs font-semibold tracking-[0.14em] text-[#F4F5F7] transition-colors hover:text-[#E5B869]"
         >
           VIKRAM.V
@@ -43,12 +38,7 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
           <button
             type="button"
             aria-expanded={dossiersOpen}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              cancelActiveAutoScroll();
-              toggleDossiers();
-            }}
+            onClick={toggleDossiers}
             className={`text-sm transition-colors hover:text-[#F4F5F7] ${
               dossiersOpen ? "text-[#F4F5F7]" : "text-[#8A909E]"
             }`}
@@ -64,7 +54,6 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
             <a
               key={link.label}
               href={link.href}
-              onClick={() => cancelActiveAutoScroll()}
               className="text-sm text-[#8A909E] transition-colors hover:text-[#F4F5F7]"
             >
               {link.label}
@@ -73,7 +62,6 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
           <button
             type="button"
             onClick={() => {
-              cancelActiveAutoScroll();
               closeAll();
               onOpenCV?.();
             }}
@@ -88,7 +76,6 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
             type="button"
             aria-expanded={aiOpen}
             onClick={() => {
-              cancelActiveAutoScroll();
               toggleAI();
               onOpenAskAI?.();
             }}
@@ -114,10 +101,8 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
           <div className="flex flex-col gap-3">
             <button
               type="button"
-              onClick={(e) => {
-                e.preventDefault();
+              onClick={() => {
                 setMobileOpen(false);
-                cancelActiveAutoScroll();
                 openDossiers();
               }}
               className="rounded-lg px-3 py-2 text-left text-sm text-[#F4F5F7] hover:bg-white/5"
@@ -128,10 +113,7 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
               <a
                 key={link.label}
                 href={link.href}
-                onClick={() => {
-                  cancelActiveAutoScroll();
-                  setMobileOpen(false);
-                }}
+                onClick={() => setMobileOpen(false)}
                 className="rounded-lg px-3 py-2 text-sm text-[#F4F5F7] hover:bg-white/5"
               >
                 {link.label}
@@ -140,7 +122,6 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
             <button
               type="button"
               onClick={() => {
-                cancelActiveAutoScroll();
                 setMobileOpen(false);
                 closeAll();
                 onOpenCV?.();

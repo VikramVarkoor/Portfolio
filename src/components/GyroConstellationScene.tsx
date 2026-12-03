@@ -1087,17 +1087,25 @@ function GyroStageInner({ isMobile, reduced }: { isMobile: boolean; reduced: boo
         fAlpha += (twinkle - fAlpha) * tpDisp;
       }
 
-      // Stage 4 -> 5: Education/IEEE stardust sweeps into Contact and hands off to coalescing ASCII
-      const tpContact = ease(clamp((pContact - pt.delay * 0.5) / 0.72, 0, 1));
+      // Stage 4 -> 5: Education/IEEE -> Dense Golden Dust Convergence into Contact Volumetric ASCII
+      const tpContact = ease(clamp((pContact - pt.delay * 0.6) / 0.72, 0, 1));
       if (tpContact > 0.0005) {
         const swirl = Math.sin(tpContact * Math.PI);
-        const targetX = fx + (narrow ? 0 : 1.55) * tpContact + Math.sin(T * 0.8 + pt.rph) * 0.45 * swirl;
-        const targetY = fy - 1.35 * tpContact + pt.dy * 0.25 * swirl;
-        const targetZ = fz + Math.cos(T * 0.6 + pt.rph) * 0.4 * swirl;
+        const anchorX = narrow ? 0 : 2.15;
+        const anchorY = 0.05;
+        const orbTheta = pt.rph * 2.0 + T * 0.42 + swirl * 1.45;
+        const orbRadius = 1.45 + pt.delay * 1.85 + (1 - tpContact) * 1.35;
+
+        const targetX =
+          anchorX + Math.cos(orbTheta) * orbRadius + pt.dx * swirl * 0.28;
+        const targetY =
+          anchorY + Math.sin(orbTheta * 0.82 + pt.rph) * orbRadius * 0.54 + swirl * 0.18;
+        const targetZ = Math.sin(orbTheta) * orbRadius * 0.65;
 
         const tonePick = i % 10 < 7 ? GOLD : i % 10 < 9 ? WHITE : CYAN;
-        const handoffFade = 1 - smoothstep(0.35, 0.95, pContact) * 0.82;
-        const contactAlpha = (pt.ra * 0.85 + swirl * 0.35) * handoffFade;
+        const contactAlpha =
+          (pt.ra * 0.88 + swirl * 0.42) * (0.75 + 0.25 * Math.sin(T * 1.1 + pt.rph));
+        const contactSize = 0.0135 + swirl * 0.005;
 
         fx += (targetX - fx) * tpContact;
         fy += (targetY - fy) * tpContact;
@@ -1105,6 +1113,7 @@ function GyroStageInner({ isMobile, reduced }: { isMobile: boolean; reduced: boo
         fr += (tonePick[0] - fr) * tpContact;
         fg += (tonePick[1] - fg) * tpContact;
         fb += (tonePick[2] - fb) * tpContact;
+        fSize += (contactSize - fSize) * tpContact;
         fAlpha += (contactAlpha - fAlpha) * tpContact;
       }
 

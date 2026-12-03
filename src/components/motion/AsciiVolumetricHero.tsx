@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Sparkles } from "lucide-react";
-import { subscribeScroll } from "@/lib/scrollStore";
 
 export type VolumetricForm = "knot" | "die";
 
@@ -124,17 +123,6 @@ export default function AsciiVolumetricHero({
     let cloudDx = new Float32Array(0);
     let cloudDy = new Float32Array(0);
 
-    // Ambient Dust -> ASCII morph buffers (allocated once per resize)
-    let dustSrcX = new Float32Array(0);
-    let dustSrcY = new Float32Array(0);
-    let dustStagger = new Float32Array(0);
-    let dustCurlPhase = new Float32Array(0);
-    let dustCurlAmp = new Float32Array(0);
-
-    let formation = ambient ? 0 : 1;
-    let targetFormation = ambient ? 0 : 1;
-    let mobileCoalesced = false;
-
     const pointer = {
       active: false,
       x: -9999,
@@ -170,26 +158,12 @@ export default function AsciiVolumetricHero({
       heatBuf = new Float32Array(total);
       cloudDx = new Float32Array(total);
       cloudDy = new Float32Array(total);
-      dustSrcX = new Float32Array(total);
-      dustSrcY = new Float32Array(total);
-      dustStagger = new Float32Array(total);
-      dustCurlPhase = new Float32Array(total);
-      dustCurlAmp = new Float32Array(total);
 
       for (let i = 0; i < total; i++) {
         const a = ((i * 2654435761) % 360) * (Math.PI / 180);
         const mag = 90 + ((i * 17) % 240);
         cloudDx[i] = Math.cos(a) * mag;
         cloudDy[i] = Math.sin(a) * mag;
-
-        const h1 = Math.abs(Math.sin(i * 12.9898 + 1.23)) % 1;
-        const h2 = Math.abs(Math.sin(i * 78.233 + 4.56)) % 1;
-        const h3 = Math.abs(Math.sin(i * 37.719 + 7.89)) % 1;
-        dustSrcX[i] = 0.14 + h1 * 0.78;
-        dustSrcY[i] = -0.08 + h2 * 0.3;
-        dustStagger[i] = h3 * 0.32;
-        dustCurlPhase[i] = h1 * Math.PI * 2;
-        dustCurlAmp[i] = (h2 - 0.5) * 96;
       }
     };
 
@@ -280,12 +254,6 @@ export default function AsciiVolumetricHero({
     };
 
     const renderFrame = (angle: number) => {
-      if (ambient && formation < 0.015) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, width, height);
-        return;
-      }
-
       zBuf.fill(-Infinity);
       lumBuf.fill(0);
       rimBuf.fill(0);
@@ -293,12 +261,11 @@ export default function AsciiVolumetricHero({
       pointer.tiltX += (pointer.targetTiltX - pointer.tiltX) * 0.08;
       pointer.tiltY += (pointer.targetTiltY - pointer.tiltY) * 0.08;
 
-      const baseCx = ambient ? (isDesktop ? width * 0.74 : width * 0.5) : width * 0.5;
+      const baseCx = ambient ? (isDesktop ? width * 0.72 : width * 0.5) : width * 0.5;
       const cx = baseCx + (isDesktop ? pointer.tiltY * 28 : 0);
       const cy = height * 0.5 + (isDesktop ? pointer.tiltX * 18 : 0);
-      // Occupy ~60% of canvas height boldly (slightly larger atmospheric sweep + subtle breathing in ambient)
-      const breath = ambient ? 1 + Math.sin(angle * 1.6) * 0.018 * Math.min(1, formation) : 1;
-      const targetHeight = (ambient ? height * 0.78 : height * 0.62) * breath;
+      // Occupy ~60% of canvas height boldly (slightly larger atmospheric sweep in ambient Contact)
+      const targetHeight = ambient ? height * 0.78 : height * 0.62;
       const scale = Math.min(width * 0.78, targetHeight * 1.65);
 
       const cosX = Math.cos(angle * 0.55 + 0.35 + pointer.tiltX);
@@ -465,48 +432,7 @@ export default function AsciiVolumetricHero({
           const heat = isDesktop ? heatBuf[idx] : 0;
           const rim = rimBuf[idx];
 
-          if (ambient) {
-            const rawU = (formation - dustStagger[idx]) / 0.68;
-            const u = rawU <= 0 ? 0 : rawU >= 1 ? 1 : rawU;
-            if (u <= 0.01) continue;
-
-            if (u < 0.86) {
-              const easeOut = 1 - Math.pow(1 - u, 2.4);
-              const sx = dustSrcX[idx] * width;
-              const sy = dustSrcY[idx] * height;
-              const curlX =
-                Math.sin(u * Math.PI) *
-                dustCurlAmp[idx] *
-                Math.cos(angle * 1.2 + dustCurlPhase[idx]);
-              const curlY = Math.sin(u * Math.PI) * 18;
-              const px = sx + (gx - sx) * easeOut + curlX;
-              const py = sy + (gy - sy) * easeOut + curlY;
-              const fadeAlpha = Math.min(1, u * 2.2) * (0.55 + lum * 0.45);
-              const isGoldGrain = (c + r) % 4 !== 0;
-
-              if (u < 0.48) {
-                // Phase A: Glowing Golden Dust Grains
-                const dSize = 1.4 + lum * 1.3;
-                ctx.fillStyle = isGoldGrain
-                  ? `rgba(229,184,105,${fadeAlpha.toFixed(2)})`
-                  : `rgba(244,245,247,${(fadeAlpha * 0.88).toFixed(2)})`;
-                ctx.fillRect(px - dSize * 0.5, py - dSize * 0.5, dSize, dSize);
-              } else {
-                // Phase B: Gravitational Coalescence & Glyph Quantization
-                const qChar = u < 0.64 ? "." : u < 0.76 ? ":" : "+";
-                ctx.fillStyle =
-                  lum > 0.75 || isGoldGrain
-                    ? `rgba(229,184,105,${fadeAlpha.toFixed(2)})`
-                    : rim > 0.45
-                      ? `rgba(56,189,248,${fadeAlpha.toFixed(2)})`
-                      : `rgba(226,232,240,${(fadeAlpha * 0.85).toFixed(2)})`;
-                ctx.fillText(qChar, px, py);
-              }
-              continue;
-            }
-          }
-
-          // Phase C (Ambient) & Motion Lab: High-contrast quantized ASCII lattice
+          // High-contrast color ramp: pure #F4F5F7 lit faces, Gold/Cyan specular peaks & scatter
           if (heat > 0.28) {
             const isGoldHeat = (c + r) % 3 === 0;
             const color = isGoldHeat
@@ -565,25 +491,12 @@ export default function AsciiVolumetricHero({
     let lastTime = performance.now();
     let lastMobileDraw = 0;
 
-    const ioTarget = ambient ? container.parentElement ?? container : container;
-
     const tick = (now: number) => {
       rafId = null;
       if (!isVisible || isDocHidden || isReduced) return;
 
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
-
-      if (ambient) {
-        if (!isDesktop) {
-          if (mobileCoalesced && formation < 1) {
-            formation = Math.min(1, formation + dt / 0.9);
-          }
-        } else {
-          formation += (targetFormation - formation) * 0.16;
-        }
-        container.dataset.asciiFormation = formation.toFixed(2);
-      }
 
       if (!isDesktop) {
         if (now - lastMobileDraw < 33) {
@@ -602,10 +515,6 @@ export default function AsciiVolumetricHero({
 
     const startLoop = () => {
       if (isReduced) {
-        if (ambient) {
-          formation = 1;
-          container.dataset.asciiFormation = "1.00";
-        }
         container.dataset.asciiActive = "false";
         renderFrame(0.65);
         return;
@@ -624,20 +533,6 @@ export default function AsciiVolumetricHero({
       }
       container.dataset.asciiActive = "false";
     };
-
-    const syncScrollFormation = (scrollY: number, vh: number, docHeight: number) => {
-      if (!ambient || !isDesktop || isReduced) return;
-      const rect = ioTarget.getBoundingClientRect();
-      const rawByTop = (vh * 0.96 - rect.top) / Math.max(1, vh * 0.8);
-      const cTop = Math.max(0, Math.min(1, rawByTop));
-      const byTop = cTop * cTop * (3 - 2 * cTop);
-      const byBottom = scrollY + vh >= docHeight - 24 ? 1 : 0;
-      targetFormation = Math.max(byTop, byBottom);
-    };
-
-    const unsubScroll = subscribeScroll(({ scrollY, vh, docHeight }) => {
-      syncScrollFormation(scrollY, vh, docHeight);
-    });
 
     const onPointerMove = (e: PointerEvent) => {
       if (ambient && (!isVisible || isDocHidden)) return;
@@ -728,13 +623,10 @@ export default function AsciiVolumetricHero({
     });
     ro.observe(container);
 
+    const ioTarget = ambient ? container.parentElement ?? container : container;
     const io = new IntersectionObserver(
       (entries) => {
         isVisible = entries[0]?.isIntersecting ?? !ambient;
-        if (ambient && isVisible && !isDesktop && !mobileCoalesced) {
-          mobileCoalesced = true;
-          targetFormation = 1;
-        }
         if (isVisible) startLoop();
         else stopLoop();
       },
@@ -751,7 +643,6 @@ export default function AsciiVolumetricHero({
 
     return () => {
       stopLoop();
-      unsubScroll();
       mm.revert();
       ro.disconnect();
       io.disconnect();
@@ -764,7 +655,6 @@ export default function AsciiVolumetricHero({
       ref={containerRef}
       data-volumetric-ascii={ambient ? "contact" : "lab"}
       data-ascii-active="false"
-      data-ascii-formation={ambient ? "0.00" : "1.00"}
       className={
         ambient
           ? `relative h-full w-full overflow-hidden bg-transparent ${className}`

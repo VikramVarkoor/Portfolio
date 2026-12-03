@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ArrowDownRight, FileText } from "lucide-react";
-import { CANCEL_AUTOSCROLL_EVENT } from "@/lib/scrollStore";
 
 interface HeroProps {
   onOpenCV?: () => void;
@@ -492,24 +491,11 @@ export default function Hero({ onOpenCV }: HeroProps) {
       cta.addEventListener("mouseleave", handleLeave);
     }
 
-    const onCancelAutoScroll = () => {
-      if (scrollTimerRef.current !== null) {
-        window.clearTimeout(scrollTimerRef.current);
-        scrollTimerRef.current = null;
-      }
-      if (playingForwardRef.current) {
-        hardResetHero();
-      }
-    };
-
-    window.addEventListener(CANCEL_AUTOSCROLL_EVENT, onCancelAutoScroll);
-
     return () => {
       ctx.revert();
       clearDustCanvas();
       if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
       if (tlRef.current) tlRef.current.kill();
-      window.removeEventListener(CANCEL_AUTOSCROLL_EVENT, onCancelAutoScroll);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scroll", onScroll);

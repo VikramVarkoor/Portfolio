@@ -8,7 +8,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { cancelActiveAutoScroll } from "@/lib/scrollStore";
 
 export type ShellDrawerState = "closed" | "dossiers" | "ai";
 
@@ -53,29 +52,19 @@ export function ShellDrawerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const openDossiers = useCallback(() => {
-    cancelActiveAutoScroll();
     setActiveDrawer("dossiers");
   }, []);
 
   const openAI = useCallback(() => {
-    cancelActiveAutoScroll();
     setActiveDrawer("ai");
   }, []);
 
   const toggleDossiers = useCallback(() => {
-    setActiveDrawer((prev) => {
-      const next = prev === "dossiers" ? "closed" : "dossiers";
-      if (next !== "closed") cancelActiveAutoScroll();
-      return next;
-    });
+    setActiveDrawer((prev) => (prev === "dossiers" ? "closed" : "dossiers"));
   }, []);
 
   const toggleAI = useCallback(() => {
-    setActiveDrawer((prev) => {
-      const next = prev === "ai" ? "closed" : "ai";
-      if (next !== "closed") cancelActiveAutoScroll();
-      return next;
-    });
+    setActiveDrawer((prev) => (prev === "ai" ? "closed" : "ai"));
   }, []);
 
   const closeAll = useCallback(() => {

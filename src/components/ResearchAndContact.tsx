@@ -241,12 +241,12 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
         {/* Full-bleed Pointer-Reactive Volumetric ASCII Stage */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
           <AsciiVolumetricHero ambient className="h-full w-full" />
-          {/* Soft left-weighted radial vignette behind CTAs leaving right/center ASCII crisp */}
+          {/* Soft localized left readability gradient leaving center/right ASCII & WebGL dust vivid */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 68% 88% at 24% 52%, rgba(6,7,9,0.88) 0%, rgba(6,7,9,0.52) 56%, rgba(6,7,9,0) 100%)",
+                "linear-gradient(90deg, rgba(6,7,9,0.72) 0%, rgba(6,7,9,0.34) 44%, rgba(6,7,9,0) 100%)",
             }}
           />
         </div>

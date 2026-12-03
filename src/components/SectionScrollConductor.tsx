@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { CANCEL_AUTOSCROLL_EVENT } from "@/lib/scrollStore";
 
 const SECTION_IDS = ["hero", "work", "archive", "research", "contact"];
 
@@ -108,24 +107,13 @@ export default function SectionScrollConductor() {
       }
     };
 
-    const onCancelAutoScroll = () => {
-      if (animRef.current) {
-        animRef.current.kill();
-        animRef.current = null;
-      }
-      busyRef.current = false;
-      unlockAtRef.current = 0;
-    };
-
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown, { passive: false });
-    window.addEventListener(CANCEL_AUTOSCROLL_EVENT, onCancelAutoScroll);
 
     return () => {
       if (animRef.current) animRef.current.kill();
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener(CANCEL_AUTOSCROLL_EVENT, onCancelAutoScroll);
     };
   }, []);
 

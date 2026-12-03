@@ -52,14 +52,6 @@ function computeLiveMetrics() {
   }
 }
 
-export const CANCEL_AUTOSCROLL_EVENT = "obsidian:cancel-autoscroll";
-
-export function cancelActiveAutoScroll() {
-  if (typeof window === "undefined") return;
-  gsap.killTweensOf(window);
-  window.dispatchEvent(new CustomEvent(CANCEL_AUTOSCROLL_EVENT));
-}
-
 export function refreshScrollMetrics() {
   if (typeof window === "undefined") return;
   computeLiveMetrics();

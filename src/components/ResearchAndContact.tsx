@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Award,
@@ -62,6 +62,7 @@ interface ResearchAndContactProps {
 }
 
 export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps) {
+  const contactRef = useRef<HTMLElement | null>(null);
   const [openPaper, setOpenPaper] = useState<string | null>("itec-ap-25");
   const [copiedEmail, setCopiedEmail] = useState(false);
   const { openAI } = useShellDrawer();
@@ -235,18 +236,19 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
 
       {/* 04 // INTERACTIVE VOLUMETRIC ASCII CONTACT STAGE */}
       <footer
+        ref={contactRef}
         id="contact"
         className="relative z-10 w-full overflow-hidden border-t border-white/[0.08]"
       >
         {/* Full-bleed Pointer-Reactive Volumetric ASCII Stage */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-          <AsciiVolumetricHero ambient className="h-full w-full" />
-          {/* Soft localized left readability gradient leaving center/right ASCII & WebGL dust vivid */}
+          <AsciiVolumetricHero ambient hostRef={contactRef} className="h-full w-full" />
+          {/* Soft dark radial falloff behind left Contact CTA copy/buttons */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(90deg, rgba(6,7,9,0.72) 0%, rgba(6,7,9,0.34) 44%, rgba(6,7,9,0) 100%)",
+                "radial-gradient(ellipse 56% 78% at 24% 52%, rgba(6,7,9,0.74) 0%, rgba(6,7,9,0.34) 55%, rgba(6,7,9,0) 100%)",
             }}
           />
         </div>

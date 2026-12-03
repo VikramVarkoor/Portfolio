@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import gsap from "gsap";
 import { Sparkles } from "lucide-react";
 
@@ -9,6 +9,7 @@ export type VolumetricForm = "knot" | "die";
 export interface AsciiVolumetricHeroProps {
   className?: string;
   ambient?: boolean;
+  hostRef?: MutableRefObject<HTMLElement | null>;
 }
 
 const DENSITY_RAMP = [" ", ".", ":", "-", "=", "+", "*", "#", "%", "@"] as const;
@@ -54,6 +55,7 @@ function torusKnotPoint(t: number): [number, number, number] {
 export default function AsciiVolumetricHero({
   className = "",
   ambient = false,
+  hostRef,
 }: AsciiVolumetricHeroProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -96,11 +98,17 @@ export default function AsciiVolumetricHero({
     const [kx, ky, kz] = normalize3(-0.55, -0.65, 0.72);
     const [rxL, ryL, rzL] = normalize3(0.75, 0.25, -0.35);
 
+    const hostEl = ambient
+      ? hostRef?.current ?? container.parentElement ?? container
+      : container;
+
     let rafId: number | null = null;
     let isVisible = !ambient;
     let isDocHidden = document.hidden;
     let isDesktop = false;
     let isReduced = false;
+    let formationProgress = ambient ? 0 : 1;
+    let mobileEntryStart = 0;
 
     let cellSize = 8;
     let width = 0;
@@ -122,6 +130,15 @@ export default function AsciiVolumetricHero({
     let heatBuf = new Float32Array(0);
     let cloudDx = new Float32Array(0);
     let cloudDy = new Float32Array(0);
+
+    // Pre-allocated Golden Dust -> ASCII coalesce buffers (ambient mode)
+    let dustXRatio = new Float32Array(0);
+    let dustYRatio = new Float32Array(0);
+    let dustDelay = new Float32Array(0);
+    let dustArc = new Float32Array(0);
+    let dustPhase = new Float32Array(0);
+    let dustSize = new Float32Array(0);
+    let dustTone = new Uint8Array(0);
 
     const pointer = {
       active: false,
@@ -159,11 +176,32 @@ export default function AsciiVolumetricHero({
       cloudDx = new Float32Array(total);
       cloudDy = new Float32Array(total);
 
+      dustXRatio = new Float32Array(total);
+      dustYRatio = new Float32Array(total);
+      dustDelay = new Float32Array(total);
+      dustArc = new Float32Array(total);
+      dustPhase = new Float32Array(total);
+      dustSize = new Float32Array(total);
+      dustTone = new Uint8Array(total);
+
       for (let i = 0; i < total; i++) {
         const a = ((i * 2654435761) % 360) * (Math.PI / 180);
         const mag = 90 + ((i * 17) % 240);
         cloudDx[i] = Math.cos(a) * mag;
         cloudDy[i] = Math.sin(a) * mag;
+
+        const h1 = ((Math.sin(i * 12.9898 + 1.23) * 43758.5453) % 1 + 1) % 1;
+        const h2 = ((Math.sin(i * 78.233 + 4.56) * 43758.5453) % 1 + 1) % 1;
+        const h3 = ((Math.sin(i * 39.346 + 7.89) * 43758.5453) % 1 + 1) % 1;
+        const h4 = ((Math.sin(i * 93.117 + 2.34) * 43758.5453) % 1 + 1) % 1;
+
+        dustXRatio[i] = 0.16 + h1 * 0.78;
+        dustYRatio[i] = -0.18 + h2 * 0.42;
+        dustDelay[i] = h3 * 0.34;
+        dustArc[i] = (h4 - 0.5) * 200;
+        dustPhase[i] = h2 * Math.PI * 2;
+        dustSize[i] = 1.35 + h3 * 1.1;
+        dustTone[i] = h1 < 0.66 ? 0 : 1;
       }
     };
 
@@ -261,7 +299,7 @@ export default function AsciiVolumetricHero({
       pointer.tiltX += (pointer.targetTiltX - pointer.tiltX) * 0.08;
       pointer.tiltY += (pointer.targetTiltY - pointer.tiltY) * 0.08;
 
-      const baseCx = ambient ? (isDesktop ? width * 0.72 : width * 0.5) : width * 0.5;
+      const baseCx = ambient ? (isDesktop ? width * 0.74 : width * 0.5) : width * 0.5;
       const cx = baseCx + (isDesktop ? pointer.tiltY * 28 : 0);
       const cy = height * 0.5 + (isDesktop ? pointer.tiltX * 18 : 0);
       // Occupy ~60% of canvas height boldly (slightly larger atmospheric sweep in ambient Contact)
@@ -364,6 +402,9 @@ export default function AsciiVolumetricHero({
 
       const pointerSpeed = Math.hypot(pointer.vx, pointer.vy);
       const isCloud = dispersedRef.current;
+      const formP = ambient ? formationProgress : 1;
+      container.dataset.asciiFormation = formP.toFixed(2);
+      const isMorphing = ambient && !isReduced && formP < 0.995;
 
       for (let r = 0; r < rows; r++) {
         const baseY = offsetY + r * cellSize;
@@ -387,7 +428,7 @@ export default function AsciiVolumetricHero({
           let gx = offsetX + c * cellSize;
           let gy = baseY;
 
-          if (isDesktop) {
+          if (isDesktop && (!isMorphing || formP > 0.72)) {
             // Explosive cursor scatter within 150px radius
             if (pointer.active) {
               const dxP = gx + dispX[idx] - pointer.x;
@@ -427,6 +468,59 @@ export default function AsciiVolumetricHero({
             gx += dispX[idx];
             gy += dispY[idx];
             heatBuf[idx] = Math.max(isCloud ? 0.55 : 0, heatBuf[idx] * 0.93);
+          }
+
+          if (isMorphing) {
+            const delay = dustDelay[idx];
+            const startWindow = 0.12 + delay * 0.52;
+            const spanWindow = 0.64 - delay * 0.14;
+            const rawU = Math.min(1, Math.max(0, (formP - startWindow) / spanWindow));
+            const u = rawU * rawU * (3 - 2 * rawU);
+
+            const sx =
+              dustXRatio[idx] * width +
+              Math.sin(angle * 1.45 + dustPhase[idx]) * (22 * (1 - u));
+            const sy =
+              dustYRatio[idx] * height +
+              Math.cos(angle * 1.15 + dustPhase[idx]) * (14 * (1 - u)) +
+              Math.max(0, 0.25 - formP) * -40;
+            const curve = Math.sin(u * Math.PI) * dustArc[idx] * (1 - u * 0.55);
+            const px = sx + (gx - sx) * u + curve;
+            const py = sy + (gy - sy) * u;
+
+            const visAlpha = Math.min(1, formP / 0.12);
+            if (visAlpha <= 0.01) continue;
+
+            if (u < 0.42) {
+              const isGold = dustTone[idx] === 0;
+              const sz = dustSize[idx] * (0.85 + 0.35 * (1 - u));
+              const dAlpha = (visAlpha * (0.45 + lum * 0.5) * (0.75 + 0.25 * Math.sin(angle * 2 + dustPhase[idx]))).toFixed(2);
+              ctx.fillStyle = isGold
+                ? `rgba(229,184,105,${dAlpha})`
+                : `rgba(244,245,247,${dAlpha})`;
+              ctx.fillRect(px - sz * 0.5, py - sz * 0.5, sz, sz);
+              continue;
+            }
+
+            const morphT = Math.min(1, (u - 0.42) / 0.58);
+            const maxRampIdx = Math.min(
+              rampMax,
+              Math.max(1, Math.floor((0.25 + morphT * 0.75) * lum * rampMax))
+            );
+            const mGlyph = DENSITY_RAMP[maxRampIdx];
+            if (mGlyph === " ") continue;
+
+            const isCyanPeak = rimBuf[idx] > 0.45 && lum > 0.7;
+            if (morphT < 0.75) {
+              ctx.fillStyle = isCyanPeak
+                ? `rgba(56,189,248,${(0.65 + morphT * 0.3).toFixed(2)})`
+                : `rgba(229,184,105,${(0.62 + morphT * 0.35).toFixed(2)})`;
+              ctx.fillText(mGlyph, px, py);
+              continue;
+            }
+
+            gx = px;
+            gy = py;
           }
 
           const heat = isDesktop ? heatBuf[idx] : 0;
@@ -505,8 +599,22 @@ export default function AsciiVolumetricHero({
         }
         lastMobileDraw = now;
         angle += dt * 0.45;
+        if (ambient) {
+          if (mobileEntryStart === 0) mobileEntryStart = now;
+          const mobT = Math.min(1, (now - mobileEntryStart) / 900);
+          formationProgress = 1 - Math.pow(1 - mobT, 3);
+        }
       } else {
         angle += dt * 0.58;
+        if (ambient) {
+          const hostRect = hostEl.getBoundingClientRect();
+          const vh = Math.max(1, window.innerHeight);
+          const rawTarget = Math.min(
+            1,
+            Math.max(0, (vh * 0.96 - hostRect.top) / (vh * 0.8))
+          );
+          formationProgress += (rawTarget - formationProgress) * 0.1;
+        }
       }
 
       renderFrame(angle);
@@ -515,11 +623,16 @@ export default function AsciiVolumetricHero({
 
     const startLoop = () => {
       if (isReduced) {
+        formationProgress = 1;
         container.dataset.asciiActive = "false";
         renderFrame(0.65);
         return;
       }
       if (rafId === null && isVisible && !isDocHidden) {
+        if (ambient && !isDesktop) {
+          mobileEntryStart = 0;
+          formationProgress = 0;
+        }
         container.dataset.asciiActive = "true";
         lastTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
@@ -541,11 +654,6 @@ export default function AsciiVolumetricHero({
 
       const nx = e.clientX - rect.left;
       const ny = e.clientY - rect.top;
-
-      if (ambient && (nx < 0 || nx > rect.width || ny < 0 || ny > rect.height)) {
-        if (pointer.active) onPointerLeave();
-        return;
-      }
 
       if (pointer.active) {
         pointer.vx = nx - pointer.x;
@@ -575,6 +683,8 @@ export default function AsciiVolumetricHero({
       triggerGlobalBlast(1.1);
     };
 
+    const pointerTarget = ambient ? hostEl : container;
+
     const mm = gsap.matchMedia();
     mm.add(
       {
@@ -590,13 +700,10 @@ export default function AsciiVolumetricHero({
         resize();
 
         if (isDesktop && !isReduced) {
-          if (ambient) {
-            window.addEventListener("pointermove", onPointerMove, { passive: true });
-            document.addEventListener("pointerleave", onPointerLeave, { passive: true });
-          } else {
-            container.addEventListener("pointermove", onPointerMove, { passive: true });
-            container.addEventListener("pointerleave", onPointerLeave, { passive: true });
-            container.addEventListener("click", onCanvasClick);
+          pointerTarget.addEventListener("pointermove", onPointerMove, { passive: true });
+          pointerTarget.addEventListener("pointerleave", onPointerLeave, { passive: true });
+          if (!ambient) {
+            pointerTarget.addEventListener("click", onCanvasClick);
           }
         }
 
@@ -604,13 +711,10 @@ export default function AsciiVolumetricHero({
         startLoop();
 
         return () => {
-          if (ambient) {
-            window.removeEventListener("pointermove", onPointerMove);
-            document.removeEventListener("pointerleave", onPointerLeave);
-          } else {
-            container.removeEventListener("pointermove", onPointerMove);
-            container.removeEventListener("pointerleave", onPointerLeave);
-            container.removeEventListener("click", onCanvasClick);
+          pointerTarget.removeEventListener("pointermove", onPointerMove);
+          pointerTarget.removeEventListener("pointerleave", onPointerLeave);
+          if (!ambient) {
+            pointerTarget.removeEventListener("click", onCanvasClick);
           }
           stopLoop();
         };
@@ -619,18 +723,21 @@ export default function AsciiVolumetricHero({
 
     const ro = new ResizeObserver(() => {
       resize();
-      if (isReduced || !isVisible) renderFrame(0.65);
+      if (isReduced || (!ambient && !isVisible)) renderFrame(0.65);
     });
     ro.observe(container);
 
-    const ioTarget = ambient ? container.parentElement ?? container : container;
+    const ioTarget = ambient ? hostEl : container;
     const io = new IntersectionObserver(
       (entries) => {
         isVisible = entries[0]?.isIntersecting ?? !ambient;
         if (isVisible) startLoop();
         else stopLoop();
       },
-      { threshold: ambient ? 0.05 : 0.02 }
+      {
+        threshold: ambient ? 0.01 : 0.02,
+        rootMargin: ambient ? "120px 0px 0px 0px" : "0px",
+      }
     );
     io.observe(ioTarget);
 
@@ -648,7 +755,7 @@ export default function AsciiVolumetricHero({
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [ambient]);
+  }, [ambient, hostRef]);
 
   return (
     <div

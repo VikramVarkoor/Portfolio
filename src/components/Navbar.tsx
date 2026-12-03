@@ -38,7 +38,11 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
           <button
             type="button"
             aria-expanded={dossiersOpen}
-            onClick={toggleDossiers}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleDossiers();
+            }}
             className={`text-sm transition-colors hover:text-[#F4F5F7] ${
               dossiersOpen ? "text-[#F4F5F7]" : "text-[#8A909E]"
             }`}
@@ -101,7 +105,9 @@ export default function Navbar({ onOpenCV, onOpenAskAI }: NavbarProps) {
           <div className="flex flex-col gap-3">
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
                 setMobileOpen(false);
                 openDossiers();
               }}

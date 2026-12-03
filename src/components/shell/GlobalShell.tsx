@@ -13,6 +13,16 @@ gsap.registerPlugin(ScrollTrigger);
 
 const DOSSIER_PUSH_Y = 340;
 const AI_PUSH_X = -420;
+const SCROLL_LOCK_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+  "Space",
+  " ",
+  "Home",
+  "End",
+]);
 
 function GlobalShellStage({ children }: { children: ReactNode }) {
   const {
@@ -42,7 +52,6 @@ function GlobalShellStage({ children }: { children: ReactNode }) {
     const scrollbarW = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
 
     document.body.style.minHeight = `${docH}px`;
-    document.documentElement.style.overflow = "hidden";
     if (scrollbarW > 0) {
       document.body.style.paddingRight = `${scrollbarW}px`;
       viewportEl.style.paddingRight = `${scrollbarW}px`;
@@ -84,7 +93,6 @@ function GlobalShellStage({ children }: { children: ReactNode }) {
 
       document.body.style.minHeight = "";
       document.body.style.paddingRight = "";
-      document.documentElement.style.overflow = "";
 
       const sy = savedScrollYRef.current;
       isFrozenRef.current = false;
@@ -118,7 +126,6 @@ function GlobalShellStage({ children }: { children: ReactNode }) {
       if (isFrozenRef.current) {
         unfreezeShell(false);
       }
-      document.documentElement.style.overflow = activeDrawer !== "closed" ? "hidden" : "";
       return;
     }
 
@@ -183,11 +190,81 @@ function GlobalShellStage({ children }: { children: ReactNode }) {
     return () => {
       if (isFrozenRef.current) {
         unfreezeShell(false);
-      } else {
-        document.documentElement.style.overflow = "";
       }
     };
   }, [unfreezeShell]);
+
+  const isAnyDrawerOpen =
+    activeDrawer !== "closed" || renderedDrawer !== "closed";
+
+  useEffect(() => {
+    if (!isAnyDrawerOpen) return;
+
+    const htmlEl = document.documentElement;
+    const bodyEl = document.body;
+    const prevHtmlOverflow = htmlEl.style.overflow;
+    const prevBodyOverflow = bodyEl.style.overflow;
+    const prevHtmlOverscroll = htmlEl.style.overscrollBehavior;
+    const prevBodyOverscroll = bodyEl.style.overscrollBehavior;
+
+    htmlEl.style.overflow = "hidden";
+    bodyEl.style.overflow = "hidden";
+    htmlEl.style.overscrollBehavior = "none";
+    bodyEl.style.overscrollBehavior = "none";
+
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target.isContentEditable
+      );
+    };
+
+    const handleCaptureScrollInput = (e: WheelEvent | TouchEvent) => {
+      const targetEl = e.target instanceof Element ? e.target : null;
+      if (targetEl?.closest('[data-drawer-root="true"]')) {
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+
+    const handleCaptureKeyDown = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return;
+      if (!SCROLL_LOCK_KEYS.has(e.key)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+
+    window.addEventListener("wheel", handleCaptureScrollInput, {
+      capture: true,
+      passive: false,
+    });
+    window.addEventListener("touchmove", handleCaptureScrollInput, {
+      capture: true,
+      passive: false,
+    });
+    window.addEventListener("keydown", handleCaptureKeyDown, { capture: true });
+
+    return () => {
+      window.removeEventListener("wheel", handleCaptureScrollInput, {
+        capture: true,
+      });
+      window.removeEventListener("touchmove", handleCaptureScrollInput, {
+        capture: true,
+      });
+      window.removeEventListener("keydown", handleCaptureKeyDown, {
+        capture: true,
+      });
+      htmlEl.style.overflow = prevHtmlOverflow;
+      bodyEl.style.overflow = prevBodyOverflow;
+      htmlEl.style.overscrollBehavior = prevHtmlOverscroll;
+      bodyEl.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [isAnyDrawerOpen]);
 
   const showDesktopScrim = isDesktopPush && activeDrawer !== "closed";
   const showDossierLip = isDesktopPush && renderedDrawer === "dossiers";
@@ -222,7 +299,7 @@ function GlobalShellStage({ children }: { children: ReactNode }) {
             aria-label="Close recessed bay"
             data-shell-scrim
             onClick={closeAll}
-            className="absolute inset-0 z-[35] cursor-pointer bg-[#060709]/55 transition-opacity duration-300"
+            className="absolute inset-0 z-[60] cursor-pointer bg-[#060709]/55 transition-opacity duration-300"
           />
         )}
 

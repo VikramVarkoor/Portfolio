@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, X } from "lucide-react";
 import { useShellDrawer } from "@/components/shell/ShellDrawerContext";
 
@@ -34,6 +34,64 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const drawerRootRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const rootEl = drawerRootRef.current;
+    if (!rootEl) return;
+
+    let lastTouchY = 0;
+
+    const shouldBlockScroll = (target: EventTarget | null, deltaY: number): boolean => {
+      const targetEl = target instanceof Element ? target : null;
+      const scrollEl = targetEl?.closest('[data-drawer-scroll="true"]') as HTMLElement | null;
+      if (!scrollEl) return true;
+
+      const { scrollTop, scrollHeight, clientHeight } = scrollEl;
+      if (scrollHeight <= clientHeight) return true;
+
+      const atTop = scrollTop <= 0;
+      const atBottom = scrollTop + clientHeight >= scrollHeight - 1;
+      if ((atTop && deltaY < 0) || (atBottom && deltaY > 0)) {
+        return true;
+      }
+      return false;
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      e.stopPropagation();
+      if (shouldBlockScroll(e.target, e.deltaY)) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        lastTouchY = e.touches[0].clientY;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      e.stopPropagation();
+      const currentY = e.touches[0]?.clientY ?? lastTouchY;
+      const deltaY = lastTouchY - currentY;
+      lastTouchY = currentY;
+      if (shouldBlockScroll(e.target, deltaY)) {
+        e.preventDefault();
+      }
+    };
+
+    rootEl.addEventListener("wheel", handleWheel, { passive: false });
+    rootEl.addEventListener("touchstart", handleTouchStart, { passive: true });
+    rootEl.addEventListener("touchmove", handleTouchMove, { passive: false });
+
+    return () => {
+      rootEl.removeEventListener("wheel", handleWheel);
+      rootEl.removeEventListener("touchstart", handleTouchStart);
+      rootEl.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [isOpen, isDesktopPush]);
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -92,7 +150,10 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
         </button>
       </div>
 
-      <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
+      <div
+        data-drawer-scroll="true"
+        className="mt-4 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1"
+      >
         {messages.map((m, idx) => (
           <div
             key={idx}
@@ -154,9 +215,13 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
     const isVisible = renderedDrawer === "ai";
     return (
       <aside
+        ref={(el) => {
+          drawerRootRef.current = el;
+        }}
         aria-label="Ask AI"
         aria-hidden={!isOpen}
         data-ask-ai-bay
+        data-drawer-root="true"
         className={`fixed top-0 right-0 z-10 flex h-screen w-[420px] flex-col border-l border-white/10 bg-[#060709] p-5 transition-opacity duration-200 ${
           isVisible ? "visible opacity-100" : "invisible pointer-events-none opacity-0"
         } ${isOpen ? "pointer-events-auto" : "pointer-events-none"}`}
@@ -174,6 +239,10 @@ export default function AskAIDrawer({ open, onClose }: AskAIDrawerProps) {
       onClick={handleClose}
     >
       <div
+        ref={(el) => {
+          drawerRootRef.current = el;
+        }}
+        data-drawer-root="true"
         className="obsidian-card flex h-full w-full max-w-md flex-col border-l border-white/15 p-5"
         onClick={(e) => e.stopPropagation()}
       >

@@ -498,17 +498,17 @@ export const SPOTLIGHT_CASE_STUDIES: Record<string, SpotlightCaseStudyData> = {
     statusLabel: "VERIFIED",
     categoryPills: ["AI & LLM", "Redis Singleflight", "SSE Consensus"],
     subtitle:
-      "Production-hardened 3-LLM gateway (GPT-OSS 120B, Qwen 3.8 27B, Gemini Flash Lite) with Redis singleflight coalescing, 30ms SSE frame batching, and a separate-quota Gemini Judge.",
+      "Refurbished 3-LLM workspace & hardened gateway (GPT-OSS 120B, Qwen 3.8 27B, Gemini Flash Lite) featuring Contrarian lens refraction, agreement ring, streaming Synthesis + Divergence judge, Redis singleflight, and 30ms SSE batching.",
     summaryStrip: {
       bottleneck: {
-        claim: "Single-model chat UIs silently hide",
-        metric: "hallucinations & storms",
-        proof: "Unbounded SSE writes, provider rate limits, and herd stampedes burn LLM budgets.",
+        claim: "Single-model chats hide drift & diverge",
+        metric: "blindly under load",
+        proof: "Users miss nuance without disagreement views, while bursts and unbatched SSE stall APIs.",
       },
       systemBuilt: {
-        claim: "Redis singleflight & SSE gateway across",
-        metric: "3 models + Gemini judge",
-        proof: "Coalesces 300 herd bursts into 15 runs & batches frames every 30ms.",
+        claim: "3-LLM council with Contrarian lens &",
+        metric: "Synthesis + Divergence",
+        proof: "Live agreement ring, Side-by-side compare, Redis singleflight (300 -> 15) & 30ms SSE batching.",
       },
       businessImpact: {
         claim: "Verified under k6 fault tests & floods:",
@@ -517,8 +517,8 @@ export const SPOTLIGHT_CASE_STUDIES: Record<string, SpotlightCaseStudyData> = {
       },
     },
     demoButtonLabel: "Watch System Demo",
-    demoCaption: "LUMEN // GPT-OSS 120B · QWEN 3.8 27B · GEMINI FLASH LITE // REDIS SINGLEFLIGHT & GEMINI JUDGE",
-    mediaMeta: "1080P · 60FPS · ON-DEMAND",
+    demoCaption: "LUMEN // CONTRARIAN LENS · AGREEMENT RING · SYNTHESIS & DIVERGENCE · SIDE-BY-SIDE COMPARE",
+    mediaMeta: "HD · 60FPS · 31S DEMO",
     demoAccent: "cyan",
     specReadouts: [
       {
@@ -570,14 +570,14 @@ export const SPOTLIGHT_CASE_STUDIES: Record<string, SpotlightCaseStudyData> = {
     specLedger: [
       {
         specId: "[SPEC_01]",
-        subsystem: "Cross-Provider Council & Quota Split",
-        metricTag: "GROQ + GEMINI HTTP",
-        decision: "Stream GPT-OSS 120B, Qwen 3.8 27B & Gemini Flash Lite in parallel while isolating the judge on Gemini.",
+        subsystem: "3-Model Workspace, Lenses & Divergence Judge",
+        metricTag: "SYNTHESIS + DIVERGENCE",
+        decision: "Stream GPT-OSS 120B, Qwen 3.8 27B & Gemini Flash Lite in parallel with Contrarian lenses, live agreement ring, and separate-quota Gemini Verdict.",
         deepDive:
-          "Combines Groq's openai/gpt-oss-120b and qwen/qwen3.8-27b with a dependency-free Gemini 3.5 Flash-Lite HTTP SSE client, offloading both synthesis and 1-10 judge scoring onto Gemini off Groq's 8K TPM ceiling.",
+          "Combines Groq's openai/gpt-oss-120b and qwen/qwen3.8-27b with a dependency-free Gemini 3.5 Flash-Lite HTTP SSE client, rendering Side-by-side or One-at-a-time comparisons, a live Jaccard agreement ring, streaming executive Synthesis, Where They Diverged callouts, and 10/10 Judge's Verdict.",
         deepDiveSpecs: [
-          { key: "WORKER MODELS", value: "GPT-OSS 120B (Groq) · Qwen 3.8 27B (Groq) · Gemini Flash Lite" },
-          { key: "JUDGE & OVERLAP", value: "Gemini completeGemini JSON judge + 0-100% Jaccard similarity" },
+          { key: "WORKSPACE UX", value: "6 prompt lenses (Contrarian, Debate this), Cmd+K, Compare toggle" },
+          { key: "SYNTHESIS & VERDICT", value: "Gemini completeGemini off Groq 8K TPM; Where They Diverged + 1-10 scores" },
           { key: "UPSTREAM POLICY", value: "45s deadline, 15s stall timer, 20% retry budget, 32 max inflight" },
         ],
         accent: "cyan",

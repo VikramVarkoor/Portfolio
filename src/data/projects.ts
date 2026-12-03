@@ -131,9 +131,9 @@ export const SPOTLIGHT_PROJECTS: ProjectItem[] = [
     title: "Lumen",
     kicker: "PRODUCTION HARDENED // MULTI-LLM GATEWAY",
     tagline:
-      "Parallel 3-LLM consensus engine (GPT-OSS 120B, Qwen 3.8 27B, Gemini Flash Lite) with Redis singleflight coalescing, 30ms SSE batching, and Gemini Judge.",
+      "Parallel 3-LLM consensus engine (GPT-OSS 120B, Qwen 3.8 27B, Gemini Flash Lite) with Contrarian lens refraction, streaming Synthesis & Divergence verdict, Redis singleflight, and 30ms SSE batching.",
     workflowImpact:
-      "Stops teams from trusting a single hallucinating model and shields LLM budgets under bursts: coalesces 300 thundering-herd requests into 15 model runs via Redis singleflight, scores Jaccard agreement (0-100%), and runs a cross-provider Gemini judge.",
+      "Turns multi-model disagreement into signal while protecting LLM budgets under bursts: streams 3 frontier models side-by-side or one-at-a-time, renders a real-time Jaccard agreement ring, streams an executive Synthesis + Divergence verdict via a separate Gemini judge, and collapses 300 thundering-herd requests into 15 model runs.",
     category: "AI & LLM",
     tier: "spotlight",
     metrics: [
@@ -147,12 +147,12 @@ export const SPOTLIGHT_PROJECTS: ProjectItem[] = [
     ],
     demoVideo: "/lumen-demo.mp4",
     summary:
-      "Production-hardened multi-LLM gateway streaming GPT-OSS 120B, Qwen 3.8 27B (Groq), and Gemini 3.5 Flash-Lite (plain HTTP SSE) with Redis singleflight caching, 30ms SSE frame batching, and a separate-quota Gemini consensus judge.",
+      "Refurbished multi-LLM workspace & production gateway streaming GPT-OSS 120B, Qwen 3.8 27B (Groq), and Gemini 3.5 Flash-Lite (HTTP SSE) with 6 prompt lenses (Contrarian, Debate this, Best stack), live agreement ring, streaming Synthesis + Where They Diverged verdict, Redis singleflight, and 30ms SSE batching.",
     bullets: [
-      "Cross-provider parallel SSE council streams GPT-OSS 120B and Qwen 3.8 27B on Groq alongside Gemini 3.5 Flash-Lite over header-authed HTTP SSE, moving the 1-10 judge and synthesis pass onto Gemini off Groq's 8K TPM quota.",
-      "SHA-256 Redis cache (ioredis, 3600s TTL) and SET NX PX singleflight coalescing (20s lease, 5s heartbeat, Lua owner release) collapse 300 concurrent herd requests into 15 computed answers across replicas.",
-      "30ms SSE frame batching (SSE_FLUSH_MS=30) cuts median replica CPU per request by 23% (3.89ms to 3.00ms at 300 req/s) while noticing closed proxy tabs in 18-19ms with zero leaked streams.",
-      "Eliminated Supabase service-role DB keys for strict caller-token RLS, added per-request nonce CSP, survived 369,461 flood requests, passed 553 Vitest tests (41 files), 7 k6 fault scenarios, and 45s blue/green drain rehearsals (78/78 probes).",
+      "Refurbished workspace features 6 prompt lenses (Contrarian, Debate this, Explain simply, Best stack, Predict, Compare), Cmd+K command bar, Side-by-side vs One-at-a-time view toggle, live agreement ring, streaming Synthesis + Where They Diverged card, 10/10 Judge's Verdict, Markdown export, and auth-gated History.",
+      "Cross-provider parallel SSE council streams GPT-OSS 120B and Qwen 3.8 27B on Groq alongside Gemini 3.5 Flash-Lite over header-authed HTTP SSE, moving Synthesis and the 1-10 Judge off Groq's 8K TPM ceiling onto Gemini.",
+      "SHA-256 Redis cache (ioredis, 3600s TTL) and SET NX PX singleflight coalescing (20s lease, 5s heartbeat, Lua owner release) collapse 300 concurrent herd requests into 15 computed answers; 30ms SSE frame batching cuts median CPU/req by 23% (3.89ms to 3.00ms at 300 req/s) with 18-19ms closed-tab abort.",
+      "Eliminated Supabase service-role DB keys for strict caller-token RLS, added per-request nonce CSP, survived 369,461 flood requests, and passed 553 Vitest tests (41 files), 7 k6 fault scenarios, and 45s blue/green drain rehearsals (78/78 probes).",
     ],
   },
 ];

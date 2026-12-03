@@ -131,6 +131,10 @@ const PROJECT_MATCH_RULES: { slug: string; patterns: string[] }[] = [
       "553",
       "abuse",
       "sse batching",
+      "contrarian",
+      "divergence",
+      "side-by-side",
+      "synthesis",
     ],
   },
   {

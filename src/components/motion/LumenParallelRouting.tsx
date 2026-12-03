@@ -1064,9 +1064,14 @@ export default function LumenParallelRouting({
                 className="absolute z-20 flex flex-col justify-between border border-[#E5B869]/65 bg-[#0C0E13]/95 p-4 shadow-[inset_0_1px_0_rgba(229,184,105,0.45)] backdrop-blur-md"
               >
                 <div>
-                  <div className="mb-2.5 flex items-center justify-between border-b border-white/[0.08] pb-2 font-mono text-[10px] tracking-[0.12em]">
-                    <span className="text-[#E5B869]">GEMINI JUDGE // JACCARD MATRIX</span>
-                    <span className="text-[#38BDF8]">OUTLIER STRIPPED</span>
+                  <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2 font-mono text-[10px] tracking-[0.1em]">
+                    <span className="text-[#E5B869]">GEMINI JUDGE // JACCARD</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="border border-[#E5B869]/40 bg-[#E5B869]/10 px-1.5 py-0.5 text-[8.5px] tracking-[0.08em] text-[#E5B869]">
+                        SYNTHESIS + DIVERGENCE
+                      </span>
+                      <span className="text-[#38BDF8]">OUTLIER STRIPPED</span>
+                    </div>
                   </div>
 
                   <div className="mb-2.5 grid grid-cols-3 gap-2">

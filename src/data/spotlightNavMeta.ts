@@ -70,7 +70,7 @@ export const SPOTLIGHT_NAV_META: SpotlightNavMeta[] = [
     pill: "300 -> 15 HERD · 553 TESTS",
     shortPill: "Redis Singleflight",
     summary:
-      "Production-hardened 3-LLM gateway (GPT-OSS 120B, Qwen 3.8 27B, Gemini Flash Lite) with Redis singleflight, 30ms SSE batching, and Gemini Judge.",
+      "Refurbished 3-LLM workspace (GPT-OSS 120B, Qwen 3.8 27B, Gemini Flash Lite) with Contrarian lenses, Synthesis & Divergence verdict, Redis singleflight, and 30ms SSE batching.",
     accent: "gold",
     accentHex: "#E5B869",
   },

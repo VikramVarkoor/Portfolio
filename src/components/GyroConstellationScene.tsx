@@ -1236,6 +1236,7 @@ function GyroStageInner({ isMobile, reduced }: { isMobile: boolean; reduced: boo
             material={L.mat}
             frustumCulled={false}
             ref={(el) => {
+              // @ts-expect-error r3f Points ref type mismatch
               ringPointsRefs.current[idx] = el;
             }}
           />

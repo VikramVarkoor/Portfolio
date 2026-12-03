@@ -12,9 +12,9 @@ export interface WipeVisualState {
 interface CalibrationRouteWipeProps {
   wipeState: WipeVisualState;
   isDesktop: boolean;
-  curtainRef: RefObject<HTMLDivElement>;
-  beamRef: RefObject<HTMLDivElement>;
-  tagRef: RefObject<HTMLDivElement>;
+  curtainRef: RefObject<HTMLDivElement | null>;
+  beamRef: RefObject<HTMLDivElement | null>;
+  tagRef: RefObject<HTMLDivElement | null>;
 }
 
 export default function CalibrationRouteWipe({

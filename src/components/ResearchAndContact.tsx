@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Award,
@@ -62,10 +62,89 @@ interface ResearchAndContactProps {
 }
 
 export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps) {
+  const researchRef = useRef<HTMLElement | null>(null);
   const contactRef = useRef<HTMLElement | null>(null);
   const [openPaper, setOpenPaper] = useState<string | null>("itec-ap-25");
   const [copiedEmail, setCopiedEmail] = useState(false);
   const { openAI } = useShellDrawer();
+
+  useEffect(() => {
+    const mobileMq = window.matchMedia("(max-width: 767px)");
+    const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!mobileMq.matches || reducedMq.matches) return;
+
+    const roots = [researchRef.current, contactRef.current].filter(Boolean) as HTMLElement[];
+    const targets = roots.flatMap((r) =>
+      Array.from(r.querySelectorAll<HTMLElement>("[data-mobile-reveal]"))
+    );
+    const pending = new Set<HTMLElement>();
+    let io: IntersectionObserver | null = null;
+
+    const revealNode = (el: HTMLElement) => {
+      if (!pending.has(el)) return;
+      pending.delete(el);
+      io?.unobserve(el);
+      el.style.transition =
+        "opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 520ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.opacity = "1";
+      el.style.transform = "translate3d(0, 0, 0)";
+      if (el.dataset.mobileBlur === "true") {
+        el.style.filter = "blur(0px)";
+      }
+      const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
+      if (hairline) {
+        hairline.style.transition = "transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 90ms";
+        hairline.style.transform = "scaleX(1)";
+      }
+    };
+
+    const checkInView = () => {
+      const cutoff = window.innerHeight - 16;
+      for (const el of Array.from(pending)) {
+        if (el.getBoundingClientRect().top <= cutoff) {
+          revealNode(el);
+        }
+      }
+    };
+
+    io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            revealNode(entry.target as HTMLElement);
+          }
+        }
+      },
+      { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
+    );
+
+    for (const el of targets) {
+      if (el.getBoundingClientRect().top > window.innerHeight * 0.94) {
+        el.style.opacity = "0";
+        el.style.transform = "translate3d(0, 18px, 0)";
+        if (el.dataset.mobileBlur === "true") {
+          el.style.filter = "blur(6px)";
+        }
+        const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
+        if (hairline) {
+          hairline.style.transformOrigin = "left";
+          hairline.style.transform = "scaleX(0)";
+        }
+        pending.add(el);
+        io.observe(el);
+      }
+    }
+
+    const onScroll = () => {
+      if (pending.size > 0) checkInView();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      io?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   const handleCopyEmail = () => {
     navigator.clipboard?.writeText("vvikram0301@gmail.com");
@@ -76,8 +155,8 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
   return (
     <>
       {/* 03 // EDUCATION & PUBLISHED RESEARCH (ORIGINAL CARDS, 2 IEEE PAPERS) */}
-      <section id="research" className="relative z-10 mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 sm:py-24">
-        <div className="mb-10">
+      <section ref={researchRef} id="research" className="relative z-10 mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 sm:py-24">
+        <div data-mobile-reveal data-mobile-blur="true" className="mb-10">
           <p className="font-mono-tech text-xs tracking-[0.14em] text-[#38BDF8]">
             03 // CREDENTIALS &amp; IEEE PUBLICATIONS
           </p>
@@ -92,7 +171,15 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
         {/* Side-by-Side Education Cards with Monochrome Crest Monograms */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Heriot-Watt University Dubai */}
-          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-6">
+          <div
+            data-mobile-reveal
+            className="obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-6"
+          >
+            <span
+              aria-hidden="true"
+              data-mobile-hairline
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-[#E5B869]/80 to-transparent md:hidden"
+            />
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -127,7 +214,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
                 href="https://www.hw.ac.uk/dubai/study/fees-and-funding/scholarships-and-discounts/the-duffin-family-future-shapers-scholarship"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#E5B869]/35 bg-[#E5B869]/10 px-3 py-1.5 font-mono-tech text-xs leading-snug text-[#E5B869] transition-colors hover:border-[#E5B869]/70 hover:bg-[#E5B869]/20 sm:rounded-full"
+                className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#E5B869]/35 bg-[#E5B869]/10 px-3 py-1.5 font-mono-tech text-xs leading-snug text-[#E5B869] transition-all hover:border-[#E5B869]/70 hover:bg-[#E5B869]/20 active:scale-[0.98] active:border-[#E5B869] sm:rounded-full"
               >
                 <Award className="h-3.5 w-3.5 shrink-0" />
                 <span>Duffin Family Future Shapers Scholarship</span>
@@ -142,7 +229,15 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
           </div>
 
           {/* American University in Dubai */}
-          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-6">
+          <div
+            data-mobile-reveal
+            className="obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-6"
+          >
+            <span
+              aria-hidden="true"
+              data-mobile-hairline
+              className="pointer-events-none absolute top-0 right-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-[#38BDF8]/80 to-transparent md:hidden"
+            />
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -186,13 +281,14 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               <div
                 key={paper.id}
                 data-ieee-paper={paper.venue}
+                data-mobile-reveal
                 className="obsidian-card overflow-hidden rounded-2xl transition-colors duration-[700ms] hover:border-white/25"
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenPaper(isOpen ? null : paper.id)}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-transform active:scale-[0.99] sm:px-6"
                 >
                   <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
                     <span className="font-mono-tech shrink-0 text-xs text-[#E5B869]">
@@ -270,8 +366,11 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
         </div>
 
         {/* Crisp Overlaid Foreground Contact Block */}
-        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-20 pb-14 sm:px-6">
-          <div className="max-w-xl">
+        <div
+          data-mobile-reveal
+          className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-20 pb-14 sm:px-6"
+        >
+          <div data-mobile-reveal data-mobile-blur="true" className="max-w-xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E5B869]/30 bg-[#0C0E13]/75 px-3 py-1 font-mono-tech text-[11px] tracking-[0.14em] text-[#E5B869] backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#E5B869] shadow-[0_0_8px_#E5B869]" />
               <span>04 // DIRECT CHANNEL · DUBAI, UAE</span>
@@ -288,7 +387,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
 
           <div className="mt-8 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
             {/* Primary Direct Email Copy + mailto */}
-            <div className="col-span-2 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border border-[#E5B869]/45 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#E5B869] sm:inline-flex sm:w-auto sm:justify-start sm:gap-1.5">
+            <div className="col-span-2 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border border-[#E5B869]/45 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-all hover:border-[#E5B869] active:scale-[0.98] active:border-[#E5B869] sm:inline-flex sm:w-auto sm:justify-start sm:gap-1.5">
               <button
                 type="button"
                 data-copy-email
@@ -317,7 +416,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               href="https://linkedin.com/in/vikram-varkoor"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869] sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-all hover:border-[#E5B869]/60 hover:text-[#E5B869] active:scale-[0.98] active:border-[#E5B869] sm:w-auto"
             >
               <svg
                 className="h-3.5 w-3.5"
@@ -340,13 +439,13 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               href="https://github.com/VikramVarkoor"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869] sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-all hover:border-[#E5B869]/60 hover:text-[#E5B869] active:scale-[0.98] active:border-[#E5B869] sm:w-auto"
             >
               <Code2 className="h-3.5 w-3.5" />
               <span>GitHub</span>
             </a>
 
-            <div className="col-span-2 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#38BDF8]/60 sm:inline-flex sm:w-auto sm:justify-start sm:gap-1.5">
+            <div className="col-span-2 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-all hover:border-[#38BDF8]/60 active:scale-[0.98] active:border-[#38BDF8] sm:inline-flex sm:w-auto sm:justify-start sm:gap-1.5">
               <button
                 type="button"
                 onClick={onOpenCV}
@@ -370,7 +469,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               type="button"
               data-contact-ask-ai
               onClick={openAI}
-              className="col-span-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E5B869]/40 bg-[#E5B869]/15 px-4 py-2.5 font-mono-tech text-xs font-medium text-[#E5B869] backdrop-blur-md transition-colors hover:border-[#E5B869] hover:bg-[#E5B869]/25 sm:w-auto"
+              className="col-span-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E5B869]/40 bg-[#E5B869]/15 px-4 py-2.5 font-mono-tech text-xs font-medium text-[#E5B869] backdrop-blur-md transition-all hover:border-[#E5B869] hover:bg-[#E5B869]/25 active:scale-[0.98] active:border-[#E5B869] sm:w-auto"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>[ ASK AI ]</span>
@@ -382,7 +481,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="inline-flex min-h-[36px] items-center rounded-full border border-white/15 bg-[#0C0E13]/80 px-3.5 py-1 font-mono-tech text-[11px] text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+              className="inline-flex min-h-[36px] items-center rounded-full border border-white/15 bg-[#0C0E13]/80 px-3.5 py-1 font-mono-tech text-[11px] text-[#F4F5F7] backdrop-blur-md transition-all hover:border-[#E5B869]/60 hover:text-[#E5B869] active:scale-[0.96] active:border-[#E5B869]"
             >
               [ &uarr; TOP ]
             </button>

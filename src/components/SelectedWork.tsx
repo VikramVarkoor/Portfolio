@@ -47,7 +47,11 @@ export default function SelectedWork() {
   }, [activeFilter]);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 768px)", () => {
       gsap.from(".spotlight-card", {
         y: 44,
         opacity: 0,
@@ -61,9 +65,86 @@ export default function SelectedWork() {
           once: true,
         },
       });
-    }, sectionRef);
+    }, section);
 
-    return () => ctx.revert();
+    const mobileMq = window.matchMedia("(max-width: 767px)");
+    const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let io: IntersectionObserver | null = null;
+    let onScroll: (() => void) | null = null;
+
+    if (mobileMq.matches && !reducedMq.matches) {
+      const targets = Array.from(
+        section.querySelectorAll<HTMLElement>("[data-mobile-reveal]")
+      );
+      const pending = new Set<HTMLElement>();
+
+      const revealNode = (el: HTMLElement) => {
+        if (!pending.has(el)) return;
+        pending.delete(el);
+        io?.unobserve(el);
+        el.style.transition =
+          "opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 520ms cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.opacity = "1";
+        el.style.transform = "translate3d(0, 0, 0)";
+        if (el.dataset.mobileBlur === "true") {
+          el.style.filter = "blur(0px)";
+        }
+        const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
+        if (hairline) {
+          hairline.style.transition = "transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 90ms";
+          hairline.style.transform = "scaleX(1)";
+        }
+      };
+
+      const checkInView = () => {
+        const cutoff = window.innerHeight - 16;
+        for (const el of Array.from(pending)) {
+          if (el.getBoundingClientRect().top <= cutoff) {
+            revealNode(el);
+          }
+        }
+      };
+
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              revealNode(entry.target as HTMLElement);
+            }
+          }
+        },
+        { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
+      );
+
+      for (const el of targets) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 0.94) {
+          el.style.opacity = "0";
+          el.style.transform = "translate3d(0, 18px, 0)";
+          if (el.dataset.mobileBlur === "true") {
+            el.style.filter = "blur(6px)";
+          }
+          const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
+          if (hairline) {
+            hairline.style.transformOrigin = "left";
+            hairline.style.transform = "scaleX(0)";
+          }
+          pending.add(el);
+          io.observe(el);
+        }
+      }
+
+      onScroll = () => {
+        if (pending.size > 0) checkInView();
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+    }
+
+    return () => {
+      mm.revert();
+      io?.disconnect();
+      if (onScroll) window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   const handleCardMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -75,7 +156,11 @@ export default function SelectedWork() {
 
   return (
     <section id="work" ref={sectionRef} className="relative z-10 mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 sm:py-24">
-      <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div
+        data-mobile-reveal
+        data-mobile-blur="true"
+        className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end"
+      >
         <div>
           <p className="font-mono-tech text-xs tracking-[0.14em] text-[#E5B869]">
             01 // FLAGSHIP SYSTEMS &amp; WORKFLOW IMPACT
@@ -96,7 +181,7 @@ export default function SelectedWork() {
                 key={filter}
                 type="button"
                 onClick={() => handleFilterChange(filter)}
-                className={`rounded-full border px-3.5 py-1.5 font-mono-tech text-xs transition-all ${
+                className={`min-h-[38px] rounded-full border px-3.5 py-1.5 font-mono-tech text-xs transition-all active:scale-[0.96] active:border-[#E5B869]/70 ${
                   isActive
                     ? "border-[#E5B869]/60 bg-[#E5B869]/15 text-[#F4F5F7]"
                     : "border-white/10 bg-[#0C0E13]/80 text-[#8A909E] hover:border-white/25 hover:text-[#F4F5F7]"
@@ -112,11 +197,13 @@ export default function SelectedWork() {
       <div ref={gridRef} className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {visibleProjects.map((project) => {
           const navMeta = SPOTLIGHT_NAV_BY_SLUG[project.slug];
+          const isHardware = project.category === "Hardware & FPGA";
           return (
             <Link
               key={project.slug}
               href={`/projects/${project.slug}`}
               data-home-spotlight={project.slug}
+              data-mobile-reveal
               onMouseMove={handleCardMouseMove}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
@@ -126,9 +213,24 @@ export default function SelectedWork() {
                 e.preventDefault();
                 navigateWithWipe(navMeta.href, navMeta.wipeLabel, navMeta.accent);
               }}
-              className="spotlight-card obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-7"
+              className={`spotlight-card obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all duration-[800ms] hover:border-white/25 active:scale-[0.98] sm:p-7 ${
+                isHardware
+                  ? "active:border-[#E5B869]/65"
+                  : "active:border-[#38BDF8]/65"
+              }`}
               style={{ "--mx": "50%", "--my": "0%" } as React.CSSProperties}
             >
+              {/* Crisp Mobile Specular Hairline */}
+              <span
+                aria-hidden="true"
+                data-mobile-hairline
+                className={`pointer-events-none absolute top-0 right-0 left-0 h-[1px] md:hidden ${
+                  isHardware
+                    ? "bg-gradient-to-r from-transparent via-[#E5B869]/80 to-transparent"
+                    : "bg-gradient-to-r from-transparent via-[#38BDF8]/80 to-transparent"
+                }`}
+              />
+
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-[800ms] group-hover:opacity-100"

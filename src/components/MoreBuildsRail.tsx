@@ -15,7 +15,12 @@ const DEEP_DIVE_SLUGS = new Set([
 
 export default function MoreBuildsRail() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const dragStartX = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const slideDirRef = useRef<1 | -1>(1);
+  const hasSteppedRef = useRef(false);
+  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
   const { navigateWithWipe } = useRouteTransition();
   const total = ARCHIVE_PROJECTS.length;
 
@@ -29,28 +34,159 @@ export default function MoreBuildsRail() {
 
   useEffect(() => {
     broadcastConstellation(activeIndex, 0);
+
+    if (!hasSteppedRef.current) return;
+    if (
+      !window.matchMedia("(max-width: 767px)").matches ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const activeEl = cardRefs.current[activeIndex];
+    if (!activeEl || typeof activeEl.animate !== "function") return;
+
+    const dir = slideDirRef.current;
+    activeEl.animate(
+      [
+        { opacity: 0, transform: `translate3d(${dir * 16}px, 0, 0)` },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+      ],
+      {
+        duration: 240,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      }
+    );
   }, [activeIndex]);
 
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const mobileMq = window.matchMedia("(max-width: 767px)");
+    const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!mobileMq.matches || reducedMq.matches) return;
+
+    const targets = Array.from(
+      section.querySelectorAll<HTMLElement>("[data-mobile-reveal]")
+    );
+    const pending = new Set<HTMLElement>();
+    let io: IntersectionObserver | null = null;
+
+    const revealNode = (el: HTMLElement) => {
+      if (!pending.has(el)) return;
+      pending.delete(el);
+      io?.unobserve(el);
+      el.style.transition =
+        "opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 520ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.opacity = "1";
+      el.style.transform = "translate3d(0, 0, 0)";
+      if (el.dataset.mobileBlur === "true") {
+        el.style.filter = "blur(0px)";
+      }
+      const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
+      if (hairline) {
+        hairline.style.transition = "transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 90ms";
+        hairline.style.transform = "scaleX(1)";
+      }
+    };
+
+    const checkInView = () => {
+      const cutoff = window.innerHeight - 16;
+      for (const el of Array.from(pending)) {
+        if (el.getBoundingClientRect().top <= cutoff) {
+          revealNode(el);
+        }
+      }
+    };
+
+    io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            revealNode(entry.target as HTMLElement);
+          }
+        }
+      },
+      { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
+    );
+
+    for (const el of targets) {
+      if (el.getBoundingClientRect().top > window.innerHeight * 0.94) {
+        el.style.opacity = "0";
+        el.style.transform = "translate3d(0, 18px, 0)";
+        if (el.dataset.mobileBlur === "true") {
+          el.style.filter = "blur(6px)";
+        }
+        const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
+        if (hairline) {
+          hairline.style.transformOrigin = "left";
+          hairline.style.transform = "scaleX(0)";
+        }
+        pending.add(el);
+        io.observe(el);
+      }
+    }
+
+    const onScroll = () => {
+      if (pending.size > 0) checkInView();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      io?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
   const step = (dir: number) => {
+    hasSteppedRef.current = true;
+    slideDirRef.current = dir >= 0 ? 1 : -1;
     setActiveIndex((prev) => (prev + dir + total) % total);
   };
 
+  const jumpTo = (idx: number) => {
+    if (idx === activeIndex) return;
+    hasSteppedRef.current = true;
+    slideDirRef.current = idx > activeIndex ? 1 : -1;
+    setActiveIndex(idx);
+  };
+
   const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") return;
     dragStartX.current = e.clientX;
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (dragStartX.current === null) return;
+    if (e.pointerType === "touch" || dragStartX.current === null) return;
     broadcastConstellation(activeIndex, e.clientX - dragStartX.current);
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
-    if (dragStartX.current === null) return;
+    if (e.pointerType === "touch" || dragStartX.current === null) return;
     const delta = e.clientX - dragStartX.current;
     dragStartX.current = null;
     if (delta < -40) step(1);
     else if (delta > 40) step(-1);
     else broadcastConstellation(activeIndex, 0);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      step(dx < 0 ? 1 : -1);
+    }
   };
 
   const handleInspectClick = (
@@ -70,9 +206,19 @@ export default function MoreBuildsRail() {
     );
   };
 
+  const progressFraction = (activeIndex + 1) / total;
+
   return (
-    <section id="archive" className="relative z-10 w-full overflow-hidden pt-14 pb-10">
-      <div className="mx-auto mb-10 flex max-w-5xl flex-col justify-between gap-4 px-4 sm:mb-20 sm:flex-row sm:items-end sm:px-6 md:mb-36">
+    <section
+      id="archive"
+      ref={sectionRef}
+      className="relative z-10 w-full overflow-hidden pt-14 pb-10"
+    >
+      <div
+        data-mobile-reveal
+        data-mobile-blur="true"
+        className="mx-auto mb-10 flex max-w-5xl flex-col justify-between gap-4 px-4 sm:mb-20 sm:flex-row sm:items-end sm:px-6 md:mb-36"
+      >
         <div>
           <p className="font-mono-tech text-xs tracking-[0.14em] text-[#38BDF8]">
             02 // INTERACTIVE 3D ARCHIVE
@@ -107,7 +253,7 @@ export default function MoreBuildsRail() {
             type="button"
             aria-label="Previous build"
             onClick={() => step(-1)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#0C0E13] text-[#F4F5F7] transition-colors hover:border-[#E5B869] hover:text-[#E5B869] sm:h-10 sm:w-10"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#0C0E13] text-[#F4F5F7] transition-all hover:border-[#E5B869] hover:text-[#E5B869] active:scale-[0.94] active:border-[#E5B869] active:text-[#E5B869] sm:h-10 sm:w-10"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -115,25 +261,28 @@ export default function MoreBuildsRail() {
             type="button"
             aria-label="Next build"
             onClick={() => step(1)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#0C0E13] text-[#F4F5F7] transition-colors hover:border-[#E5B869] hover:text-[#E5B869] sm:h-10 sm:w-10"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#0C0E13] text-[#F4F5F7] transition-all hover:border-[#E5B869] hover:text-[#E5B869] active:scale-[0.94] active:border-[#E5B869] active:text-[#E5B869] sm:h-10 sm:w-10"
           >
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Interactive 3D Coverflow Stage */}
+      {/* Interactive 3D Coverflow Stage (Swipeable on mobile) */}
       <div
+        data-mobile-reveal
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         onPointerLeave={() => {
           if (dragStartX.current !== null) {
             dragStartX.current = null;
             broadcastConstellation(activeIndex, 0);
           }
         }}
-        className="relative mx-auto flex w-full max-w-6xl cursor-grab items-center justify-center px-4 py-2 select-none active:cursor-grabbing md:h-[420px] md:px-0 md:py-0"
+        className="relative mx-auto flex w-full max-w-6xl cursor-grab touch-pan-y items-center justify-center px-4 py-2 select-none active:cursor-grabbing md:h-[420px] md:px-0 md:py-0"
         style={{ perspective: "1400px" }}
       >
         {ARCHIVE_PROJECTS.map((project, idx) => {
@@ -145,6 +294,7 @@ export default function MoreBuildsRail() {
           const isVisible = abs <= 2;
           const isCenter = offset === 0;
           const hasThreeMetrics = project.metrics.length >= 3;
+          const isHardware = project.category === "Hardware & FPGA";
 
           const translateX = offset * 415;
           const translateZ = isCenter ? 50 : -abs * 130;
@@ -155,8 +305,11 @@ export default function MoreBuildsRail() {
           return (
             <div
               key={project.slug}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
               onClick={() => {
-                if (!isCenter) setActiveIndex(idx);
+                if (!isCenter) jumpTo(idx);
               }}
               className={`${
                 isCenter
@@ -173,12 +326,24 @@ export default function MoreBuildsRail() {
               }
             >
               <div
-                className={`flex min-h-[340px] flex-col justify-between rounded-2xl border p-5 transition-all duration-[800ms] sm:p-6 md:min-h-[378px] ${
+                className={`relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-all duration-[800ms] sm:p-6 md:min-h-[378px] ${
                   isCenter
-                    ? "border-[#E5B869]/55 bg-[#0B0D12] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_28px_70px_-15px_rgba(0,0,0,0.95),0_0_32px_rgba(229,184,105,0.12)]"
+                    ? "border-[#E5B869]/55 bg-[#0B0D12] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_28px_70px_-15px_rgba(0,0,0,0.95),0_0_32px_rgba(229,184,105,0.12)] active:border-[#E5B869]/80"
                     : "cursor-pointer border-white/10 bg-[#0A0C10]/90 blur-[1px] hover:border-white/25 hover:blur-0"
                 }`}
               >
+                {isCenter && (
+                  <span
+                    aria-hidden="true"
+                    data-mobile-hairline
+                    className={`pointer-events-none absolute top-0 right-0 left-0 h-[1px] md:hidden ${
+                      isHardware
+                        ? "bg-gradient-to-r from-transparent via-[#E5B869]/85 to-transparent"
+                        : "bg-gradient-to-r from-transparent via-[#38BDF8]/85 to-transparent"
+                    }`}
+                  />
+                )}
+
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-[#8A909E]">
                     <span>
@@ -248,7 +413,7 @@ export default function MoreBuildsRail() {
                       <Link
                         href={`/projects/${project.slug}`}
                         onClick={(e) => handleInspectClick(e, project)}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-full bg-[#F4F5F7] px-4 py-2 font-mono-tech text-[11px] font-semibold text-[#060709] transition-colors hover:bg-[#E5B869] sm:min-h-[34px] sm:w-auto sm:px-3.5 sm:py-1.5"
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-full bg-[#F4F5F7] px-4 py-2 font-mono-tech text-[11px] font-semibold text-[#060709] transition-all hover:bg-[#E5B869] active:scale-[0.98] active:bg-[#E5B869] sm:min-h-[34px] sm:w-auto sm:px-3.5 sm:py-1.5"
                       >
                         <span>Inspect</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -262,15 +427,29 @@ export default function MoreBuildsRail() {
         })}
       </div>
 
+      {/* Mobile Swipe / Active Index Progress Track */}
+      <div className="mx-auto mt-4 flex max-w-[220px] items-center gap-2.5 px-4 md:hidden">
+        <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#E5B869]" />
+        <div className="h-[2px] flex-1 overflow-hidden bg-white/[0.1]">
+          <div
+            className="h-full w-full origin-left bg-[#E5B869] transition-transform duration-300 ease-out"
+            style={{ transform: `scaleX(${progressFraction.toFixed(3)})` }}
+          />
+        </div>
+        <span className="font-mono-tech text-[10px] tabular-nums text-[#8A909E]">
+          SWIPE
+        </span>
+      </div>
+
       {/* Dot indicators */}
-      <div className="mt-4 flex items-center justify-center gap-2">
+      <div className="mt-3 flex items-center justify-center gap-2 md:mt-4">
         {ARCHIVE_PROJECTS.map((p, idx) => (
           <button
             key={p.slug}
             type="button"
             aria-label={`Jump to ${p.title}`}
-            onClick={() => setActiveIndex(idx)}
-            className={`h-1.5 rounded-full transition-all duration-[800ms] ${
+            onClick={() => jumpTo(idx)}
+            className={`h-1.5 rounded-full transition-all duration-[800ms] active:scale-95 ${
               idx === activeIndex ? "w-7 bg-[#E5B869]" : "w-1.5 bg-white/20 hover:bg-white/40"
             }`}
           />

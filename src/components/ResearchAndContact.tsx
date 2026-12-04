@@ -76,7 +76,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
   return (
     <>
       {/* 03 // EDUCATION & PUBLISHED RESEARCH (ORIGINAL CARDS, 2 IEEE PAPERS) */}
-      <section id="research" className="relative z-10 mx-auto w-full max-w-5xl px-6 py-24">
+      <section id="research" className="relative z-10 mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 sm:py-24">
         <div className="mb-10">
           <p className="font-mono-tech text-xs tracking-[0.14em] text-[#38BDF8]">
             03 // CREDENTIALS &amp; IEEE PUBLICATIONS
@@ -92,7 +92,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
         {/* Side-by-Side Education Cards with Monochrome Crest Monograms */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Heriot-Watt University Dubai */}
-          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-6 transition-colors duration-[800ms] hover:border-white/25">
+          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-6">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -122,19 +122,19 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               </p>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <a
                 href="https://www.hw.ac.uk/dubai/study/fees-and-funding/scholarships-and-discounts/the-duffin-family-future-shapers-scholarship"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E5B869]/35 bg-[#E5B869]/10 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#E5B869] transition-colors hover:border-[#E5B869]/70 hover:bg-[#E5B869]/20"
+                className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#E5B869]/35 bg-[#E5B869]/10 px-3 py-1.5 font-mono-tech text-xs leading-snug text-[#E5B869] transition-colors hover:border-[#E5B869]/70 hover:bg-[#E5B869]/20 sm:rounded-full"
               >
                 <Award className="h-3.5 w-3.5 shrink-0" />
                 <span>Duffin Family Future Shapers Scholarship</span>
                 <ExternalLink className="h-3 w-3 shrink-0" />
               </a>
 
-              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E5B869]/35 bg-[#E5B869]/10 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#E5B869]">
+              <span className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#E5B869]/35 bg-[#E5B869]/10 px-3 py-1.5 font-mono-tech text-xs leading-snug text-[#E5B869] sm:rounded-full">
                 <Award className="h-3.5 w-3.5 shrink-0" />
                 <span>Postgraduate Merit Scholarship</span>
               </span>
@@ -142,7 +142,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
           </div>
 
           {/* American University in Dubai */}
-          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-6 transition-colors duration-[800ms] hover:border-white/25">
+          <div className="obsidian-card group flex flex-col justify-between rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-6">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -270,7 +270,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
         </div>
 
         {/* Crisp Overlaid Foreground Contact Block */}
-        <div className="relative z-10 mx-auto w-full max-w-5xl px-6 pt-20 pb-14">
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-20 pb-14 sm:px-6">
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E5B869]/30 bg-[#0C0E13]/75 px-3 py-1 font-mono-tech text-[11px] tracking-[0.14em] text-[#E5B869] backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#E5B869] shadow-[0_0_8px_#E5B869]" />
@@ -286,14 +286,14 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
             </p>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
             {/* Primary Direct Email Copy + mailto */}
-            <div className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E5B869]/45 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#E5B869]">
+            <div className="col-span-2 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border border-[#E5B869]/45 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#E5B869] sm:inline-flex sm:w-auto sm:justify-start sm:gap-1.5">
               <button
                 type="button"
                 data-copy-email
                 onClick={handleCopyEmail}
-                className="inline-flex min-h-[40px] items-center gap-2 font-mono-tech text-xs text-[#F4F5F7] transition-colors hover:text-[#E5B869]"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 font-mono-tech text-xs text-[#F4F5F7] transition-colors hover:text-[#E5B869] sm:flex-initial sm:justify-start"
               >
                 {copiedEmail ? (
                   <Check className="h-3.5 w-3.5 text-[#E5B869]" />
@@ -307,7 +307,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               <a
                 href="mailto:vvikram0301@gmail.com"
                 aria-label="Email vvikram0301@gmail.com"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#060709]/80 text-[#8A909E] transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#060709]/80 text-[#8A909E] transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869] sm:h-7 sm:w-7"
               >
                 <Mail className="h-3.5 w-3.5" />
               </a>
@@ -317,7 +317,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               href="https://linkedin.com/in/vikram-varkoor"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869] sm:w-auto"
             >
               <svg
                 className="h-3.5 w-3.5"
@@ -340,17 +340,17 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               href="https://github.com/VikramVarkoor"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 px-4 py-2.5 font-mono-tech text-xs text-[#F4F5F7] backdrop-blur-md transition-colors hover:border-[#E5B869]/60 hover:text-[#E5B869] sm:w-auto"
             >
               <Code2 className="h-3.5 w-3.5" />
               <span>GitHub</span>
             </a>
 
-            <div className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#38BDF8]/60">
+            <div className="col-span-2 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border border-white/15 bg-[#0C0E13]/80 pr-2 pl-4 backdrop-blur-md transition-colors hover:border-[#38BDF8]/60 sm:inline-flex sm:w-auto sm:justify-start sm:gap-1.5">
               <button
                 type="button"
                 onClick={onOpenCV}
-                className="inline-flex min-h-[40px] items-center gap-2 font-mono-tech text-xs text-[#F4F5F7] transition-colors hover:text-[#38BDF8]"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 font-mono-tech text-xs text-[#F4F5F7] transition-colors hover:text-[#38BDF8] sm:flex-initial sm:justify-start"
               >
                 <FileText className="h-3.5 w-3.5 text-[#38BDF8]" />
                 <span>Resume / CV</span>
@@ -360,7 +360,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Download Resume PDF"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#060709]/80 text-[#8A909E] transition-colors hover:border-[#38BDF8]/60 hover:text-[#38BDF8]"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#060709]/80 text-[#8A909E] transition-colors hover:border-[#38BDF8]/60 hover:text-[#38BDF8] sm:h-7 sm:w-7"
               >
                 <Download className="h-3.5 w-3.5" />
               </a>
@@ -370,7 +370,7 @@ export default function ResearchAndContact({ onOpenCV }: ResearchAndContactProps
               type="button"
               data-contact-ask-ai
               onClick={openAI}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E5B869]/40 bg-[#E5B869]/15 px-4 py-2.5 font-mono-tech text-xs font-medium text-[#E5B869] backdrop-blur-md transition-colors hover:border-[#E5B869] hover:bg-[#E5B869]/25"
+              className="col-span-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E5B869]/40 bg-[#E5B869]/15 px-4 py-2.5 font-mono-tech text-xs font-medium text-[#E5B869] backdrop-blur-md transition-colors hover:border-[#E5B869] hover:bg-[#E5B869]/25 sm:w-auto"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>[ ASK AI ]</span>

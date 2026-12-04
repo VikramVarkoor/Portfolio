@@ -74,7 +74,7 @@ export default function SelectedWork() {
   };
 
   return (
-    <section id="work" ref={sectionRef} className="relative z-10 mx-auto w-full max-w-5xl px-6 py-24">
+    <section id="work" ref={sectionRef} className="relative z-10 mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 sm:py-24">
       <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
           <p className="font-mono-tech text-xs tracking-[0.14em] text-[#E5B869]">
@@ -126,7 +126,7 @@ export default function SelectedWork() {
                 e.preventDefault();
                 navigateWithWipe(navMeta.href, navMeta.wipeLabel, navMeta.accent);
               }}
-              className="spotlight-card obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 transition-colors duration-[800ms] hover:border-white/25"
+              className="spotlight-card obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 sm:p-7"
               style={{ "--mx": "50%", "--my": "0%" } as React.CSSProperties}
             >
               <div
@@ -155,22 +155,22 @@ export default function SelectedWork() {
                 </p>
 
                 {/* Explicit Business Workflow Impact callout */}
-                <div className="mt-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-3 py-2 text-xs leading-relaxed text-[#8A909E]">
+                <div className="mt-3.5 rounded-lg border border-white/[0.06] bg-white/[0.025] px-3.5 py-2.5 text-xs leading-relaxed text-[#8A909E]">
                   <span className="font-mono-tech text-[10px] text-[#E5B869]">WORKFLOW IMPACT: </span>
                   {project.workflowImpact}
                 </div>
 
-                <div className="mt-5">
+                <div className="my-4 w-full overflow-hidden rounded-xl">
                   <SpotlightVisual slug={project.slug} />
                 </div>
               </div>
 
-              <div className="relative z-10 mt-6 flex items-end justify-between border-t border-white/[0.07] pt-4">
-                <div className="flex gap-6">
+              <div className="relative z-10 mt-2 flex flex-col gap-3.5 border-t border-white/[0.07] pt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+                <div className="grid grid-cols-2 gap-4 sm:flex sm:gap-6">
                   {project.metrics.map((m) => (
-                    <div key={m.label}>
+                    <div key={m.label} className="min-w-0">
                       <div
-                        className={`font-mono-tech text-lg font-semibold ${
+                        className={`font-mono-tech text-lg font-semibold tabular-nums ${
                           m.accent === "gold" ? "text-[#E5B869]" : "text-[#38BDF8]"
                         }`}
                       >
@@ -183,9 +183,11 @@ export default function SelectedWork() {
                   ))}
                 </div>
 
-                <span className="font-mono-tech text-xs text-[#F4F5F7]/80 transition-colors group-hover:text-[#E5B869]">
-                  Case Study &rarr;
-                </span>
+                <div className="flex items-center justify-end border-t border-white/[0.06] pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
+                  <span className="font-mono-tech text-xs text-[#F4F5F7]/80 transition-colors group-hover:text-[#E5B869]">
+                    Case Study &rarr;
+                  </span>
+                </div>
               </div>
             </Link>
           );

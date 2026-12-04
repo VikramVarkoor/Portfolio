@@ -188,25 +188,63 @@ function matchesPhrase(query: string, phrase: string): boolean {
   return new RegExp(`\\b${escaped}\\b`, "i").test(query);
 }
 
+function formatLumenReply(q: string): string {
+  const backendFocus =
+    /\b(redis|singleflight|sse|batching|load|abuse|rls|security|blue\/green|553|outage|flood|cache)\b/i.test(
+      q
+    );
+
+  if (backendFocus) {
+    return (
+      "Lumen (04) is hardened as a Parallel 3-LLM gateway (GPT-OSS 120B, Qwen 3.8 27B on Groq, and Gemini Flash-Lite over HTTP SSE) using Redis SET NX PX singleflight to collapse 300 concurrent herd requests into 15 model runs and 30ms SSE frame batching to cut median replica CPU/req by 23%. Security and resilience rely on caller-token Supabase RLS with zero service-role keys, surviving a 369,461-request flood test, and 553 Vitest tests plus 7 k6 outage and 45s blue/green drain rehearsals, alongside real-time Jaccard consensus scoring and a separate-quota Gemini Judge. [source: Lumen]"
+    );
+  }
+
+  return (
+    "Lumen (04) runs a Parallel 3-LLM council (GPT-OSS 120B, Qwen 3.8 27B, and Gemini Flash-Lite) with 6 prompt lenses (including Contrarian and Debate this) and a Side-by-side or One-at-a-time view. It scores pairwise Jaccard overlap (0-100%) on a live agreement ring while a separate-quota Gemini Judge streams an executive Synthesis, Where They Diverged callouts, and 1-10 verdicts. Under the hood, Redis singleflight (300 herd hits down to 15 runs), 30ms SSE batching, caller-token Supabase RLS, and 553 Vitest tests keep traffic fast and bounded. [source: Lumen]"
+  );
+}
+
+function formatProjectReply(slug: string, q: string): string | null {
+  if (slug === "lumen") {
+    return formatLumenReply(q);
+  }
+
+  if (slug === "ad-measurement") {
+    return (
+      "Ad Measurement Study (05) analyzes causal incrementality across 6 randomized experiments covering 16.1M users. It separates true ad-driven conversions from organic buyers at a pooled Risk Ratio of 1.32 (95% CI 1.18-1.48), and pairs LightGBM uplift scoring with DuckDB SQL verification to show messaging the top 20% of Criteo users captures 68% of incremental conversions. [source: Ad Measurement Study]"
+    );
+  }
+
+  const proj = ALL_PROJECTS.find((p) => p.slug === slug);
+  if (!proj) return null;
+
+  const metricsSummary = proj.metrics
+    .map((m) => `${stripEmDash(m.value)} ${stripEmDash(m.label)}`)
+    .join(", ");
+  const stackSummary = proj.stack.slice(0, 5).join(", ");
+  const tagline = stripEmDash(proj.tagline).replace(/\.$/, "");
+  const impact = stripEmDash(proj.workflowImpact);
+
+  return `${stripEmDash(proj.title)} (${proj.index}): ${tagline}. ${impact}${metricsSummary ? ` Key metrics: ${metricsSummary}.` : ""} Stack: ${stackSummary}. [source: ${proj.title}]`;
+}
+
 export function answerFromLocalContext(rawQuery: string): string {
   const q = rawQuery.toLowerCase().trim();
 
   // Match specific project titles, slugs, and distinctive project terms first
   for (const rule of PROJECT_MATCH_RULES) {
     if (rule.patterns.some((pat) => matchesPhrase(q, pat))) {
-      const proj = ALL_PROJECTS.find((p) => p.slug === rule.slug);
-      if (proj) {
-        const keyFacts = proj.bullets.slice(0, 2).map(stripEmDash).join(" ");
-        return `${stripEmDash(proj.title)} (${proj.index}): ${stripEmDash(proj.tagline)} ${stripEmDash(proj.workflowImpact)} ${keyFacts} [source: ${proj.title}]`;
-      }
+      const reply = formatProjectReply(rule.slug, q);
+      if (reply) return reply;
     }
   }
 
   if (/\b(publications?|papers?|ieee|research|published)\b/i.test(q)) {
     const pubs = getPublishedIeeeRows()
       .map((p) => `${stripEmDash(p.venue)}: "${stripEmDash(p.title)}" (${p.status})`)
-      .join(" and ");
-    return `Vikram has two published IEEE papers: ${pubs}. [source: Publications]`;
+      .join("; and ");
+    return `Vikram has strictly two published IEEE papers: ${pubs}. Ask about either system if you want the hardware setup or evaluation results. [source: Publications]`;
   }
 
   if (
@@ -218,20 +256,32 @@ export function answerFromLocalContext(rawQuery: string): string {
       .map((e) => {
         const isHeriotWatt = e.venue.toLowerCase().includes("heriot-watt");
         const badgePart = isHeriotWatt
-          ? " with Postgraduate Merit Scholarship and Duffin Family Future Shapers Scholarship"
+          ? " with the Postgraduate Merit Scholarship and Duffin Family Future Shapers Scholarship"
           : "";
         return `${stripEmDash(e.title)} at ${stripEmDash(e.venue)} (${stripEmDash(e.status)})${badgePart}`;
       })
-      .join("; ");
-    return `Vikram's education includes ${edu}. [source: Education]`;
+      .join(", following his ");
+    return `Vikram's education covers ${edu}. [source: Education]`;
+  }
+
+  if (
+    /\b(goat|best|why hire|hire|strengths?|stand out|who is|about vikram|tell me about|background)\b/i.test(
+      q
+    )
+  ) {
+    return `Vikram spans hardware-to-production-AI rather than staying siloed in one layer: from a $269 Zynq FPGA medical imaging accelerator (17s screening) and 2 published IEEE papers to 16.1M-user causal uplift ML, leakage-proof time-series benchmarking, and a Redis-coalesced multi-LLM gateway verified by 553 Vitest tests. Ask about Synapse.PL, Lumen, Forecast Harness, or the Ad Measurement Study to dig into the architecture. [source: Portfolio Overview]`;
   }
 
   if (/\b(stack|skills?|data engineering|ai)\b/i.test(q)) {
     const summary = skillsData
-      .map((s) => `${stripEmDash(s.cat)} (${stripEmDash(s.items)})`)
-      .join(". ");
-    return `Across ${ALL_PROJECTS.length} shipped projects (4 Flagship Spotlights and 12 Archive builds), Vikram's core stack spans: ${summary}. [source: Skills]`;
+      .map((s) => `${stripEmDash(s.cat)}: ${stripEmDash(s.items)}`)
+      .join("; ");
+    return `Across ${ALL_PROJECTS.length} shipped projects (4 Flagship Spotlights and 12 Archive builds), Vikram's stack covers ${summary}. Ask about any build to see those tools in production. [source: Skills]`;
   }
 
-  return `Vikram Varkoor has ${ALL_PROJECTS.length} shipped engineering builds (4 Flagship Spotlights including Synapse.PL, Forecast Harness, PaperChat, and Lumen, plus 12 Archive builds including the Ad Measurement Study across 16.1M users). Ask about any specific project, FPGA accelerator, ML pipeline, or his 2 published IEEE papers. [source: Portfolio Overview]`;
+  if (/^(hi|hello|hey|yo|sup|greetings)\b/i.test(q)) {
+    return `Hi there. You can ask about any of Vikram's ${ALL_PROJECTS.length} shipped projects (4 Flagship Spotlights: Synapse.PL, Forecast Harness, PaperChat, and Lumen, plus 12 Archive builds like the Ad Measurement Study), his engineering stack, education, or his 2 published IEEE papers. [source: Portfolio Overview]`;
+  }
+
+  return `Vikram has ${ALL_PROJECTS.length} shipped builds: 4 Flagship Spotlights (Synapse.PL, Forecast Harness, PaperChat, and Lumen) and 12 Archive builds (including the 16.1M-user Ad Measurement Study), plus 2 published IEEE papers. Ask about a specific project, architecture trade-off, or stack area. [source: Portfolio Overview]`;
 }

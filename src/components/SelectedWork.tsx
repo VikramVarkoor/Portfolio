@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Flip } from "gsap/Flip";
 import { ArrowUpRight } from "lucide-react";
 import { SPOTLIGHT_PROJECTS, type RoleCategory } from "@/data/projects";
@@ -11,7 +10,7 @@ import { SPOTLIGHT_NAV_BY_SLUG } from "@/data/spotlightNavMeta";
 import { useRouteTransition } from "@/components/shell/RouteTransitionContext";
 import { SpotlightVisual } from "./SpotlightVisuals";
 
-gsap.registerPlugin(ScrollTrigger, Flip);
+gsap.registerPlugin(Flip);
 
 type FilterOption = "All" | RoleCategory;
 const FILTERS: FilterOption[] = ["All", "Hardware & FPGA", "Data & ML", "AI & LLM"];
@@ -21,6 +20,8 @@ export default function SelectedWork() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const flipStateRef = useRef<Flip.FlipState | null>(null);
+  const hasAnimatedRef = useRef(false);
+  const failsafeTimerRef = useRef<number | null>(null);
   const { navigateWithWipe } = useRouteTransition();
 
   const visibleProjects =
@@ -28,124 +29,191 @@ export default function SelectedWork() {
       ? SPOTLIGHT_PROJECTS
       : SPOTLIGHT_PROJECTS.filter((p) => p.category === activeFilter);
 
+  const forceShowCards = useCallback(() => {
+    const grid = gridRef.current;
+    const section = sectionRef.current;
+    if (grid) {
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>(".spotlight-card"));
+      if (cards.length > 0) {
+        gsap.killTweensOf(cards);
+        gsap.set(cards, { clearProps: "opacity,visibility,transform" });
+        for (const card of cards) {
+          card.style.opacity = "1";
+          card.style.visibility = "visible";
+          card.style.transform = "none";
+          const hairline = card.querySelector<HTMLElement>("[data-mobile-hairline]");
+          if (hairline) {
+            gsap.killTweensOf(hairline);
+            hairline.style.transform = "scaleX(1)";
+          }
+        }
+      }
+    }
+    if (section) {
+      const header = section.querySelector<HTMLElement>("[data-work-header]");
+      if (header) {
+        header.style.opacity = "1";
+        header.style.visibility = "visible";
+        header.style.filter = "none";
+        header.style.transform = "none";
+      }
+    }
+  }, []);
+
   const handleFilterChange = (next: FilterOption) => {
     if (next === activeFilter || !gridRef.current) return;
+    hasAnimatedRef.current = true;
+    if (failsafeTimerRef.current !== null) {
+      window.clearTimeout(failsafeTimerRef.current);
+      failsafeTimerRef.current = null;
+    }
+    forceShowCards();
     flipStateRef.current = Flip.getState(gridRef.current.querySelectorAll(".spotlight-card"));
     setActiveFilter(next);
   };
 
   useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (grid) {
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>(".spotlight-card"));
+      if (cards.length > 0) {
+        gsap.killTweensOf(cards);
+        gsap.set(cards, { opacity: 1, visibility: "visible", clearProps: "opacity,visibility" });
+        for (const card of cards) {
+          card.style.opacity = "1";
+          card.style.visibility = "visible";
+        }
+      }
+    }
+
     if (!flipStateRef.current) return;
     Flip.from(flipStateRef.current, {
-      duration: 0.95,
+      duration: 0.65,
       ease: "power3.out",
       scale: true,
       absolute: false,
-      stagger: 0.04,
+      stagger: 0.03,
+      onComplete: () => {
+        if (!gridRef.current) return;
+        const cards = gridRef.current.querySelectorAll<HTMLElement>(".spotlight-card");
+        gsap.set(cards, { opacity: 1, visibility: "visible", clearProps: "opacity,visibility,transform" });
+      },
     });
     flipStateRef.current = null;
   }, [activeFilter]);
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
+    const grid = gridRef.current;
+    if (!section || !grid) return;
 
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 768px)", () => {
-      gsap.from(".spotlight-card", {
-        y: 44,
-        opacity: 0,
-        duration: 1.2,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform",
-        scrollTrigger: {
-          trigger: gridRef.current,
-          start: "top 84%",
-          once: true,
-        },
-      });
-    }, section);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
 
-    const mobileMq = window.matchMedia("(max-width: 767px)");
-    const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let io: IntersectionObserver | null = null;
-    let onScroll: (() => void) | null = null;
-
-    if (mobileMq.matches && !reducedMq.matches) {
-      const targets = Array.from(
-        section.querySelectorAll<HTMLElement>("[data-mobile-reveal]")
-      );
-      const pending = new Set<HTMLElement>();
-
-      const revealNode = (el: HTMLElement) => {
-        if (!pending.has(el)) return;
-        pending.delete(el);
-        io?.unobserve(el);
-        el.style.transition =
-          "opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 520ms cubic-bezier(0.22, 1, 0.36, 1)";
-        el.style.opacity = "1";
-        el.style.transform = "translate3d(0, 0, 0)";
-        if (el.dataset.mobileBlur === "true") {
-          el.style.filter = "blur(0px)";
+    const armFailsafe = () => {
+      if (failsafeTimerRef.current !== null) return;
+      if (section.getBoundingClientRect().top >= window.innerHeight) return;
+      failsafeTimerRef.current = window.setTimeout(() => {
+        failsafeTimerRef.current = null;
+        const cards = Array.from(grid.querySelectorAll<HTMLElement>(".spotlight-card"));
+        const anyHidden = cards.some((card) => {
+          const cs = window.getComputedStyle(card);
+          return parseFloat(cs.opacity) < 0.99 || cs.visibility === "hidden";
+        });
+        if (anyHidden) {
+          forceShowCards();
         }
-        const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
-        if (hairline) {
-          hairline.style.transition = "transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 90ms";
-          hairline.style.transform = "scaleX(1)";
-        }
-      };
+      }, 600);
+    };
 
-      const checkInView = () => {
-        const cutoff = window.innerHeight - 16;
-        for (const el of Array.from(pending)) {
-          if (el.getBoundingClientRect().top <= cutoff) {
-            revealNode(el);
-          }
-        }
-      };
+    const triggerEntrance = () => {
+      if (hasAnimatedRef.current) {
+        armFailsafe();
+        return;
+      }
+      hasAnimatedRef.current = true;
+      armFailsafe();
 
-      io = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              revealNode(entry.target as HTMLElement);
-            }
-          }
-        },
-        { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
-      );
-
-      for (const el of targets) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top > window.innerHeight * 0.94) {
-          el.style.opacity = "0";
-          el.style.transform = "translate3d(0, 18px, 0)";
-          if (el.dataset.mobileBlur === "true") {
-            el.style.filter = "blur(6px)";
-          }
-          const hairline = el.querySelector<HTMLElement>("[data-mobile-hairline]");
-          if (hairline) {
-            hairline.style.transformOrigin = "left";
-            hairline.style.transform = "scaleX(0)";
-          }
-          pending.add(el);
-          io.observe(el);
-        }
+      if (reducedMotion) {
+        forceShowCards();
+        return;
       }
 
-      onScroll = () => {
-        if (pending.size > 0) checkInView();
-      };
-      window.addEventListener("scroll", onScroll, { passive: true });
-    }
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>(".spotlight-card"));
+      if (cards.length > 0) {
+        gsap.fromTo(
+          cards,
+          { autoAlpha: 0, y: 18 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.45,
+            stagger: 0.04,
+            ease: "power3.out",
+            overwrite: "auto",
+            clearProps: "opacity,visibility,transform",
+          }
+        );
+      }
+
+      if (isMobile) {
+        const hairlines = Array.from(
+          grid.querySelectorAll<HTMLElement>("[data-mobile-hairline]")
+        );
+        if (hairlines.length > 0) {
+          gsap.fromTo(
+            hairlines,
+            { scaleX: 0, transformOrigin: "left center" },
+            {
+              scaleX: 1,
+              duration: 0.5,
+              stagger: 0.04,
+              ease: "power3.out",
+              clearProps: "transform",
+            }
+          );
+        }
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          triggerEntrance();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.05, rootMargin: "120px 0px" }
+    );
+
+    io.observe(grid);
+
+    const checkPosition = () => {
+      const top = section.getBoundingClientRect().top;
+      if (top < window.innerHeight + 120) {
+        triggerEntrance();
+        io.disconnect();
+      }
+      if (top < window.innerHeight) {
+        armFailsafe();
+      }
+    };
+
+    checkPosition();
+    window.addEventListener("scroll", checkPosition, { passive: true });
+    window.addEventListener("resize", checkPosition, { passive: true });
 
     return () => {
-      mm.revert();
-      io?.disconnect();
-      if (onScroll) window.removeEventListener("scroll", onScroll);
+      io.disconnect();
+      window.removeEventListener("scroll", checkPosition);
+      window.removeEventListener("resize", checkPosition);
+      if (failsafeTimerRef.current !== null) {
+        window.clearTimeout(failsafeTimerRef.current);
+        failsafeTimerRef.current = null;
+      }
+      forceShowCards();
     };
-  }, []);
+  }, [forceShowCards]);
 
   const handleCardMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!window.matchMedia("(pointer: fine)").matches) return;
@@ -157,8 +225,7 @@ export default function SelectedWork() {
   return (
     <section id="work" ref={sectionRef} className="relative z-10 mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 sm:py-24">
       <div
-        data-mobile-reveal
-        data-mobile-blur="true"
+        data-work-header
         className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end"
       >
         <div>
@@ -203,7 +270,6 @@ export default function SelectedWork() {
               key={project.slug}
               href={`/projects/${project.slug}`}
               data-home-spotlight={project.slug}
-              data-mobile-reveal
               onMouseMove={handleCardMouseMove}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
@@ -213,7 +279,7 @@ export default function SelectedWork() {
                 e.preventDefault();
                 navigateWithWipe(navMeta.href, navMeta.wipeLabel, navMeta.accent);
               }}
-              className={`spotlight-card obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all duration-[800ms] hover:border-white/25 active:scale-[0.98] sm:p-7 ${
+              className={`spotlight-card obsidian-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-[800ms] hover:border-white/25 active:scale-[0.98] sm:p-7 ${
                 isHardware
                   ? "active:border-[#E5B869]/65"
                   : "active:border-[#38BDF8]/65"

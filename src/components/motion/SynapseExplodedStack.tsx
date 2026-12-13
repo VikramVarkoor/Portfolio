@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export interface SynapseExplodedStackProps {
   className?: string;
@@ -365,6 +368,7 @@ export default function SynapseExplodedStack({
 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pulseActive, setPulseActive] = useState(false);
+  const canHoverRef = useRef(false);
 
   const pulseGatesRef = useRef({
     desktop: false,
@@ -379,7 +383,7 @@ export default function SynapseExplodedStack({
     setPulseActive((prev) => (prev === next ? prev : next));
   };
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
@@ -404,8 +408,8 @@ export default function SynapseExplodedStack({
 
     mm.add(
       {
-        desktop: "(min-width: 768px) and (pointer: fine)",
-        mobile: "(max-width: 767px), (pointer: coarse)",
+        desktop: "(min-width: 768px)",
+        mobile: "(max-width: 767px)",
         reduced: "(prefers-reduced-motion: reduce)",
       },
       (context) => {
@@ -414,10 +418,12 @@ export default function SynapseExplodedStack({
         pulseGatesRef.current.desktop = desktopMode;
         if (!desktopMode) {
           pulseGatesRef.current.above80 = false;
+          canHoverRef.current = false;
         }
         syncPulseState();
 
         if (cond.reduced) {
+          canHoverRef.current = true;
           // Static exploded view if reduced motion is enabled
           STACK_LAYERS.forEach((layer, idx) => {
             const slab = slabRefs.current[idx];
@@ -465,12 +471,23 @@ export default function SynapseExplodedStack({
         }
 
         // Desktop 300vh scrubbed 2.5D explosion (0% = sealed chip only, all callouts & leaders hidden)
+        canHoverRef.current = false;
+        setHoveredIdx(null);
+        if (progressFillRef.current) progressFillRef.current.style.width = "0%";
+        if (progressTextRef.current) progressTextRef.current.textContent = "0% DISMANTLED";
+
+        const pathLengths = STACK_LAYERS.map((_, idx) => {
+          const path = leaderPathRefs.current[idx];
+          return path ? path.getTotalLength() : 0;
+        });
+
         STACK_LAYERS.forEach((layer, idx) => {
           const slab = slabRefs.current[idx];
           if (slab) {
             gsap.set(slab, {
-              z: layer.assembledZ,
+              x: 0,
               y: 0,
+              z: layer.assembledZ,
             });
           }
           const callout = calloutRefs.current[idx];
@@ -487,7 +504,7 @@ export default function SynapseExplodedStack({
           }
           const path = leaderPathRefs.current[idx];
           if (path) {
-            const len = path.getTotalLength();
+            const len = pathLengths[idx];
             gsap.set(path, {
               strokeDasharray: len,
               strokeDashoffset: len,
@@ -510,6 +527,7 @@ export default function SynapseExplodedStack({
             start: "top top",
             end: "bottom bottom",
             scrub: 0.65,
+            invalidateOnRefresh: true,
             onUpdate: (self) => {
               const pct = Math.round(self.progress * 100);
               if (progressFillRef.current) {
@@ -525,7 +543,8 @@ export default function SynapseExplodedStack({
                     self.progress >= layer.threshold + 0.04 ? "auto" : "none";
                 }
               });
-              if (self.progress < 0.16) {
+              canHoverRef.current = self.progress >= 0.16;
+              if (!canHoverRef.current) {
                 setHoveredIdx((prev) => (prev === null ? null : null));
               }
               const nextAbove80 = self.progress >= 0.8;
@@ -541,13 +560,16 @@ export default function SynapseExplodedStack({
         STACK_LAYERS.forEach((layer, idx) => {
           const slab = slabRefs.current[idx];
           if (slab) {
-            tl.to(
+            tl.fromTo(
               slab,
+              { x: 0, y: 0, z: layer.assembledZ },
               {
+                x: 0,
                 z: layer.explodedZ,
                 y: (idx - 1.5) * 20,
                 duration: 0.92,
                 ease: "power2.inOut",
+                immediateRender: true,
               },
               0.04
             );
@@ -559,48 +581,57 @@ export default function SynapseExplodedStack({
           const dot = leaderDotRefs.current[idx];
 
           if (group) {
-            tl.to(
+            tl.fromTo(
               group,
+              { opacity: 0 },
               {
                 opacity: 1,
                 duration: 0.04,
                 ease: "none",
+                immediateRender: true,
               },
               layer.threshold
             );
           }
           if (path) {
-            tl.to(
+            const len = pathLengths[idx];
+            tl.fromTo(
               path,
+              { strokeDasharray: len, strokeDashoffset: len, opacity: 0 },
               {
                 opacity: 0.95,
                 strokeDashoffset: 0,
                 duration: 0.14,
                 ease: "power2.out",
+                immediateRender: true,
               },
               layer.threshold
             );
           }
           if (dot) {
-            tl.to(
+            tl.fromTo(
               dot,
+              { opacity: 0, scale: 0.4, transformOrigin: "center" },
               {
                 opacity: 1,
                 scale: 1,
                 duration: 0.1,
                 ease: "back.out(2)",
+                immediateRender: true,
               },
               layer.threshold + 0.04
             );
           }
           if (callout) {
-            tl.to(
+            tl.fromTo(
               callout,
+              { opacity: 0, y: 14 },
               {
                 opacity: 1,
                 y: 0,
                 duration: 0.14,
                 ease: "power3.out",
+                immediateRender: true,
               },
               layer.threshold + 0.03
             );
@@ -608,17 +639,33 @@ export default function SynapseExplodedStack({
         });
 
         if (spineRef.current) {
-          tl.to(
+          tl.fromTo(
             spineRef.current,
+            { scaleY: 0.08, opacity: 0 },
             {
               scaleY: 1,
               opacity: 1,
               duration: 0.9,
               ease: "power2.inOut",
+              immediateRender: true,
             },
             0.05
           );
         }
+
+        // Guarantee sealed 0% state immediately on mount and refresh after client wipe settle
+        tl.progress(0);
+        const rafId = window.requestAnimationFrame(() => {
+          ScrollTrigger.refresh();
+        });
+        const settleTimer = window.setTimeout(() => {
+          ScrollTrigger.refresh();
+        }, 150);
+
+        return () => {
+          window.cancelAnimationFrame(rafId);
+          window.clearTimeout(settleTimer);
+        };
       }
     );
 
@@ -735,6 +782,7 @@ export default function SynapseExplodedStack({
                         fill="none"
                         stroke={layer.accentHex}
                         strokeWidth="1.4"
+                        className="opacity-0"
                       />
                       <circle
                         ref={(el) => {
@@ -746,6 +794,7 @@ export default function SynapseExplodedStack({
                         fill={layer.accentHex}
                         stroke="#060709"
                         strokeWidth="1.5"
+                        className="opacity-0"
                       />
                     </g>
                   </g>
@@ -771,7 +820,9 @@ export default function SynapseExplodedStack({
                     className="pointer-events-none translate-y-3.5 opacity-0"
                   >
                     <div
-                      onMouseEnter={() => setHoveredIdx(idx)}
+                      onMouseEnter={() => {
+                        if (canHoverRef.current) setHoveredIdx(idx);
+                      }}
                       onMouseLeave={() => setHoveredIdx(null)}
                       style={{
                         borderColor: isActive ? layer.accentHex : "rgba(255,255,255,0.1)",
@@ -826,7 +877,7 @@ export default function SynapseExplodedStack({
                 <div
                   ref={spineRef}
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-1/2"
+                  className="pointer-events-none absolute top-1/2 left-1/2 opacity-0"
                   style={{
                     width: "8px",
                     height: "370px",
@@ -891,6 +942,14 @@ export default function SynapseExplodedStack({
                       ? "translateZ(55px)"
                       : "translate3d(0, 0, 0)";
                   const slabOpacity = isAboveActive ? 0.12 : isBelowActive ? 0.25 : 1;
+                  const sealedTransformClass =
+                    idx === 0
+                      ? "[transform:translate3d(0px,0px,12px)]"
+                      : idx === 1
+                        ? "[transform:translate3d(0px,0px,4px)]"
+                        : idx === 2
+                          ? "[transform:translate3d(0px,0px,-4px)]"
+                          : "[transform:translate3d(0px,0px,-12px)]";
 
                   return (
                     <div
@@ -904,10 +963,12 @@ export default function SynapseExplodedStack({
                         transformStyle: "preserve-3d",
                         zIndex: isActive ? 60 : 40 - idx,
                       }}
-                      className="pointer-events-none absolute inset-0 will-change-transform"
+                      className={`pointer-events-none absolute inset-0 will-change-transform ${sealedTransformClass}`}
                     >
                       <div
-                        onMouseEnter={() => setHoveredIdx(idx)}
+                        onMouseEnter={() => {
+                          if (canHoverRef.current) setHoveredIdx(idx);
+                        }}
                         onMouseLeave={() => setHoveredIdx(null)}
                         style={{
                           width: "300px",
@@ -1022,7 +1083,9 @@ export default function SynapseExplodedStack({
                     className="pointer-events-none translate-y-3.5 opacity-0"
                   >
                     <div
-                      onMouseEnter={() => setHoveredIdx(idx)}
+                      onMouseEnter={() => {
+                        if (canHoverRef.current) setHoveredIdx(idx);
+                      }}
                       onMouseLeave={() => setHoveredIdx(null)}
                       style={{
                         borderColor: isActive ? layer.accentHex : "rgba(255,255,255,0.1)",
